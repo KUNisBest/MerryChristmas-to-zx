@@ -1275,6 +1275,25 @@ git push origin v1.0.0
 
 ## 阶段 15：部署到云服务器
 
+仓库已经提供可直接使用的部署材料：
+
+- Nginx 模板：[`deploy/nginx/snow-tree.conf`](deploy/nginx/snow-tree.conf)
+- Windows 发布脚本：[`deploy/deploy.ps1`](deploy/deploy.ps1)
+
+完成服务器初始化和 SSH 配置后，可在项目根目录执行：
+
+```powershell
+.\deploy\deploy.ps1 -Server 203.0.113.10 -User deploy
+```
+
+需要连同 E2E 一起验证时：
+
+```powershell
+.\deploy\deploy.ps1 -Server 203.0.113.10 -User deploy -RunE2E
+```
+
+脚本会构建、运行类型检查与单元测试、上传到新的时间戳目录，并切换 `current` 软链接。Nginx 首次安装和证书申请仍按下文执行。
+
 以下命令默认服务器为 Ubuntu，域名使用示例占位符：
 
 ```text
