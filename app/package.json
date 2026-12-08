@@ -1,9 +1,9 @@
 {
-  "name": "aurora-tree-studio",
+  "name": "snow-night-christmas-tree",
   "private": true,
-  "version": "2.2.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "Aurora Tree Studio V2 - gesture particle christmas tree with a full scene editor",
+  "description": "Snow-night particle Christmas tree with drag orbit and optional hand gestures",
   "scripts": {
     "dev": "vite --port 8782",
     "build": "vite build",
