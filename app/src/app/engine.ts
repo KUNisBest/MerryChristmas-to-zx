@@ -1417,8 +1417,9 @@ function scheduleRebuild() {
 /* ============================================================
    9. 手势识别（MediaPipe HandLandmarker）
    ============================================================ */
-const WASM_BASE = 'https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const MEDIA_BASE = import.meta.env.BASE_URL + 'mediapipe';
+const WASM_BASE = MEDIA_BASE + '/wasm';
+const MODEL_URL = MEDIA_BASE + '/models/hand_landmarker.task';
 const CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
   [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 
