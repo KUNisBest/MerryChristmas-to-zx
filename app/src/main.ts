@@ -26,16 +26,28 @@ function describeGesture(apiValue: AuroraApi): { text: string; state: string } {
     };
   }
 
-  const committed = apiValue.gesture().committed;
-  if (committed === 'fist') {
+  const gesture = apiValue.gesture();
+  if (gesture.committed === 'fist') {
     return {
       text: '握拳已识别 · 粒子正在聚拢',
       state: 'active',
     };
   }
-  if (committed === 'five' || committed === 'open') {
+  if (gesture.committed === 'five' || gesture.committed === 'open') {
     return {
       text: '手掌已识别 · 粒子正在分散',
+      state: 'active',
+    };
+  }
+  if (gesture.state === 'CANDIDATE' && gesture.candidate === 'fist') {
+    return {
+      text: '检测到拳头 · 保持一下即可聚拢',
+      state: 'active',
+    };
+  }
+  if (gesture.state === 'CANDIDATE' && (gesture.candidate === 'five' || gesture.candidate === 'open')) {
+    return {
+      text: '检测到张开手掌 · 保持一下即可分散',
       state: 'active',
     };
   }

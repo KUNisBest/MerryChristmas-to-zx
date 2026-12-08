@@ -1673,9 +1673,10 @@ function analyze(lm, aspect, world) {
   else if (cnt === 1 && ext[0]) label = 'point';
   else if (cnt === 2) label = 'two';
   else if (cnt === 3) label = 'three';
-  else if (cnt === 4 && thumbUp) label = 'five';
-  else if (cnt === 4) label = 'four';
-  else if (cnt === 0 && !thumbUp) label = 'fist';
+  // 本项目只消费“张开/握拳”两种核心手形。真实握拳时拇指经常横压在掌心，
+  // 若还要求 thumbUp=false 会把大量正常拳头误判成 none。
+  else if (cnt === 4) label = 'five';
+  else if (cnt === 0) label = 'fist';
   const center = P(9);
   let conf = 0.62;
   if (label === 'fist') conf = 0.55 + 0.45 * (1 - cnt / 4);
