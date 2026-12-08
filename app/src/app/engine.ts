@@ -1340,6 +1340,7 @@ function togglePhotoHidden(sp) {
 const S = {
   spread: 0, spreadT: 0,
   rot: 0, rotVel: 0,
+  pitch: 0.04, pitchT: 0.04,
   dist: BASE_D, distT: BASE_D,
   gallery: 0, galleryT: 0,
   dawn: 0,
@@ -1396,7 +1397,7 @@ function rebuildTree(n) {
     paintTree();
   }
   tree.uni.uSpread.value = spreadNow;
-  tree.group.rotation.y = S.rot;
+  tree.group.rotation.y = 0;
 
   // 粒子数变了，WebGPU 的缓冲也要重建（count 固定写在 buffer 尺寸里）
   if (GPU.compute && GPU.compute.count !== tree.meta.kind.length) {
@@ -2462,6 +2463,7 @@ function setClean(on) {
 }
 function resetView() {
   S.rot = 0; S.rotVel = 0; S.spreadT = 0; S.galleryT = 0; S.distT = BASE_D;
+  S.pitch = S.pitchT = 0.04;
 }
 
 function shareLink() {
@@ -2650,7 +2652,7 @@ msgEl.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || 
    15. 指针 / 触摸
    ============================================================ */
 const pointers = new Map();
-let dragging = false, dragMoved = 0, lastX = 0, lastY = 0, pinchPrev = 0;
+let dragging = false, dragMoved = 0, lastX = 0, lastY = 0, lastPointerAt = 0, pinchPrev = 0;
 const mouse = { x: 0, y: 0 };
 
 canvas.addEventListener('pointerdown', e => {
@@ -2661,7 +2663,10 @@ canvas.addEventListener('pointerdown', e => {
     inkBegin(e.clientX / innerWidth, e.clientY / innerHeight, 0.28);
     return;
   }
-  if (pointers.size === 1) { dragging = true; dragMoved = 0; lastX = e.clientX; lastY = e.clientY; }
+  if (pointers.size === 1) {
+    dragging = true; dragMoved = 0; lastX = e.clientX; lastY = e.clientY;
+    S.rotVel = 0; lastPointerAt = performance.now();
+  }
   if (pointers.size === 2) {
     const p = [...pointers.values()];
     pinchPrev = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
@@ -2684,7 +2689,11 @@ canvas.addEventListener('pointermove', e => {
   if (pointers.size === 1 && dragging) {
     dragMoved += Math.abs(dx) + Math.abs(dy);
     S.rot += dx * 0.0072;
-    S.rotVel = 0;
+    S.pitchT = clamp(S.pitchT - dy * 0.0034, -0.02, 0.38);
+    const now = performance.now();
+    const moveMs = Math.max(12, now - (lastPointerAt || now - 16));
+    S.rotVel = clamp((dx * 0.0072) / (moveMs / 1000), -2.4, 2.4);
+    lastPointerAt = now;
     lastX = e.clientX; lastY = e.clientY;
   } else if (pointers.size === 2) {
     const p = [...pointers.values()];
@@ -2716,6 +2725,7 @@ canvas.addEventListener('pointercancel', e => {
   pointers.delete(e.pointerId);
   if (INK.mdown) { INK.mdown = false; inkEnd(); }
   if (pointers.size === 0) dragging = false;
+  S.rotVel = 0;
   pinchPrev = 0;
 }, { passive: true });
 
@@ -2809,16 +2819,16 @@ function frame() {
   S.dist = damp(S.dist, S.distT, 3.4, dt);
   S.dawn = damp(S.dawn, INK.on ? 0.4 : 1, 1.5, dt);
 
-  // 旋转（限制在正面视野，松手回中）
-  // 旋转（演示模式自动环绕；否则限制在正面视野，松手回中）
+  // 相机围绕树干旋转。拖拽时直接跟手，松手后保留角速度并自然衰减。
   if (demoMode) {
     S.rot = Math.sin(t * 0.32) * 0.95;
-  } else {
-    S.rot += S.rotVel * dt;                  // 角度持续累积，可转整圈
+  } else if (!dragging) {
+    S.rot += S.rotVel * dt;
     if (!HANDS.hands.length || S.label === 'none') S.rotVel = damp(S.rotVel, 0, 3.0, dt);
   }
+  S.pitch = damp(S.pitch, S.pitchT, 7.0, dt);
 
-  tree.group.rotation.y = S.rot;
+  tree.group.rotation.y = 0;
   tree.uni.uSpread.value = S.spread;
   tree.uni.uDawn.value = S.dawn;
   tree.uni.uScale.value = 1 + S.spread * 0.06;
@@ -2831,11 +2841,15 @@ function frame() {
   tree.starSprite.material.opacity = (0.32 + 0.08 * Math.sin(t * 1.4)) * S.dawn * starFade;
   tree.core.material.opacity = 0.14 * (1 - S.spread * 0.7) * S.dawn;
 
-  // 相机
-  camera.position.z = S.dist;
-  camera.position.x = damp(camera.position.x, mouse.x * 1.3, 2.2, dt);
-  camera.position.y = damp(camera.position.y, 5.2 + S.spread * 1.2 - mouse.y * 0.8, 2.4, dt);
-  camera.lookAt(0, 4.7 + S.spread * 0.8, 0);
+  // 相机围绕树干中心环绕；水平可转整圈，垂直只允许有限俯仰。
+  const targetY = 4.7 + S.spread * 0.8;
+  const horizontal = Math.cos(S.pitch) * S.dist;
+  camera.position.set(
+    Math.sin(S.rot) * horizontal,
+    targetY + Math.sin(S.pitch) * S.dist,
+    Math.cos(S.rot) * horizontal
+  );
+  camera.lookAt(0, targetY, 0);
 
   tickMorph(dt);
 
