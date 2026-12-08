@@ -114,6 +114,8 @@ export interface AuroraApi {
   isRecording(): boolean;
   stats(): SceneStats;
   camera: { running: boolean };
+  enableGesture(): Promise<boolean>;
+  disableGesture(): void;
   /** 手势控制器状态（One Euro + 迟滞 FSM），真机调参用 */
   gesture(): GestureDebugState;
 }

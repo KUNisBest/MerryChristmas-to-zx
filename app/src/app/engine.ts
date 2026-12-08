@@ -3503,6 +3503,8 @@ const api = {
     backendError: GPU.error
   }),
   camera: HANDS,
+  enableGesture: enableHands,
+  disableGesture: disableHands,
   // 手势控制器：真机调参 / 离线回放自测都读这里
   gesture: () => CTRL.debug(),
   // 调试用内部句柄

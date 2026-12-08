@@ -1,0 +1,241 @@
+body.simple-mode {
+  background: #030714;
+}
+
+body.simple-mode .topbar,
+body.simple-mode .themeRow,
+body.simple-mode .wish,
+body.simple-mode .gesturebar,
+body.simple-mode .shapebar,
+body.simple-mode #intro,
+body.simple-mode #tunePanel,
+body.simple-mode #photoPanel,
+body.simple-mode #brushBar,
+body.simple-mode #studioPanel,
+body.simple-mode #fsmHud,
+body.simple-mode #photoModal,
+body.simple-mode #toast,
+body.simple-mode #exitClean,
+body.simple-mode #editorPanel,
+body.simple-mode #handCursor {
+  display: none !important;
+}
+
+/* MediaPipe 需要 video 保持可播放；缩到不可见区域而不是 display:none。 */
+body.simple-mode #camPanel {
+  position: fixed !important;
+  left: -10px !important;
+  top: -10px !important;
+  width: 2px !important;
+  height: 2px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.simple-mode #camPanel .camWrap {
+  width: 2px !important;
+  height: 2px !important;
+}
+
+body.simple-mode #scene {
+  cursor: grab;
+}
+
+body.simple-mode #scene:active {
+  cursor: grabbing;
+}
+
+#snow-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding:
+    max(28px, env(safe-area-inset-top))
+    clamp(22px, 4vw, 62px)
+    max(28px, env(safe-area-inset-bottom));
+  color: #eef5ff;
+  pointer-events: none;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+}
+
+.snow-title {
+  max-width: 440px;
+  text-shadow: 0 2px 24px rgb(0 5 18 / 88%);
+}
+
+.snow-title p {
+  margin: 0 0 13px;
+  color: #a9bdd6;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+
+.snow-title h1 {
+  margin: 0;
+  font-size: clamp(42px, 6.3vw, 92px);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: 0.04em;
+}
+
+.snow-title h1 span {
+  color: #ffe1a0;
+  text-shadow: 0 0 36px rgb(255 191 92 / 28%);
+}
+
+.gesture-card {
+  width: min(330px, calc(100vw - 44px));
+  margin-bottom: 6px;
+  padding: 18px 20px 16px;
+  border: 1px solid rgb(178 209 255 / 18%);
+  border-radius: 18px;
+  background:
+    linear-gradient(145deg, rgb(12 24 45 / 82%), rgb(5 11 23 / 72%));
+  box-shadow:
+    0 22px 60px rgb(0 0 0 / 38%),
+    inset 0 1px rgb(255 255 255 / 7%);
+  backdrop-filter: blur(16px);
+  pointer-events: auto;
+}
+
+.gesture-switch {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #f6f1e5;
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.gesture-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.switch-track {
+  position: relative;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 22px;
+  border: 1px solid rgb(168 198 238 / 32%);
+  border-radius: 999px;
+  background: rgb(131 158 197 / 14%);
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.switch-track i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #a8bad2;
+  transition:
+    transform 180ms ease,
+    background 180ms ease;
+}
+
+.gesture-switch input:checked + .switch-track {
+  border-color: rgb(255 218 142 / 64%);
+  background: rgb(255 194 92 / 28%);
+  box-shadow: 0 0 18px rgb(255 190 88 / 20%);
+}
+
+.gesture-switch input:checked + .switch-track i {
+  transform: translateX(16px);
+  background: #ffe1a0;
+}
+
+.gesture-switch input:focus-visible + .switch-track {
+  outline: 2px solid #b9ddff;
+  outline-offset: 3px;
+}
+
+.gesture-switch input:disabled + .switch-track {
+  opacity: 0.5;
+}
+
+#gestureStatus {
+  min-height: 20px;
+  margin: 12px 0 0;
+  color: #b9cce3;
+  font-size: 11px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+#gestureStatus[data-state="active"] {
+  color: #ffe1a0;
+}
+
+#gestureStatus[data-state="error"] {
+  color: #ffb6aa;
+}
+
+.gesture-note {
+  margin: 7px 0 0;
+  color: #7188a5;
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.drag-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  margin: 0;
+  transform: translateX(-50%);
+  color: rgb(199 217 239 / 62%);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  #snow-ui {
+    align-items: stretch;
+    flex-direction: column;
+    justify-content: space-between;
+    padding:
+      max(22px, env(safe-area-inset-top))
+      18px
+      max(22px, env(safe-area-inset-bottom));
+  }
+
+  .snow-title p {
+    font-size: 10px;
+  }
+
+  .snow-title h1 {
+    font-size: clamp(38px, 13vw, 58px);
+  }
+
+  .gesture-card {
+    width: 100%;
+    margin-bottom: 20px;
+    padding: 15px 16px 14px;
+  }
+
+  .drag-hint {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-track,
+  .switch-track i {
+    transition: none;
+  }
+}

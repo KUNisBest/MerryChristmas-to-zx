@@ -13,7 +13,6 @@
 <meta property="og:image" content="https://2766792840.github.io/christmas-tree-gesture/docs/screenshots/hero.jpg">
 <meta property="og:url" content="https://2766792840.github.io/christmas-tree-gesture/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Cinzel:wght@400;500;600;700&family=Noto+Serif+SC:wght@300;400;500;600;700&display=swap">
 <style>
 /* ============================================================
    0. 基础
@@ -538,11 +537,30 @@ body.clean #studioPanel,body.clean #fsmHud{display:none!important}
 }
 </style>
 </head>
-<body data-theme="classic">
+<body class="simple-mode" data-theme="classic">
 
 <canvas id="scene"></canvas>
 <div class="vignette"></div>
 <div class="grain"></div>
+
+<div id="snow-ui">
+  <header class="snow-title">
+    <p>愿每一次靠近，都有光回应</p>
+    <h1>雪夜<br><span>圣诞树</span></h1>
+  </header>
+
+  <aside class="gesture-card" aria-labelledby="gestureLabel">
+    <label class="gesture-switch">
+      <input id="gestureEnabled" type="checkbox">
+      <span class="switch-track" aria-hidden="true"><i></i></span>
+      <span id="gestureLabel">启用手势操控</span>
+    </label>
+    <p id="gestureStatus" role="status" aria-live="polite">拖动环绕 · 滚轮缩放</p>
+    <p class="gesture-note">张开手掌分散，握拳聚拢。摄像头画面只在本地处理。</p>
+  </aside>
+
+  <p class="drag-hint">按住并拖动，围绕树干查看</p>
+</div>
 
 <header class="topbar">
   <div class="brand"><i></i><span>Aurora Tree Studio · V2</span></div>
