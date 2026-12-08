@@ -1527,7 +1527,7 @@ async function enableHands() {
       const fs = await FilesetResolver.forVisionTasks(WASM_BASE);
       const opts = (delegate) => ({
         baseOptions: { modelAssetPath: MODEL_URL, delegate },
-        runningMode: 'VIDEO', numHands: 2,
+        runningMode: 'VIDEO', numHands: 1,
         minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.35
       });
       try {
@@ -1577,6 +1577,8 @@ function disableHands() {
   HANDS.hands = [];
   HANDS.label = 'none';
   S.label = 'none';
+  S.spreadT = 0;
+  S.galleryT = 0;
   CTRL.reset();
 }
 
@@ -1789,62 +1791,21 @@ function handShapeTick(label, now, holdMs) {
 
 function applyHands(info) {
   const label = HANDS.label;
-  const now = performance.now();
-
-  // 双手：距离决定镜头远近
-  if (HANDS.hands.length >= 2) {
-    const b = analyze(HANDS.hands[1], HANDS.aspect);
-    const dd = Math.hypot((info.cx - b.cx) * HANDS.aspect, info.cy - b.cy);
-    S.distT = clamp(BASE_D + (dd - 0.34) * 82, DIST_MIN, DIST_MAX);
-    S.spreadT = Math.max(S.spreadT, clamp((dd - 0.16) * 3.4, 0, 1));
-  }
 
   switch (label) {
     case 'fist':
-      if (!INK.on) { S.spreadT = 0; S.galleryT = 0; }   // 画笔模式下握拳=抬笔，不收回树
+      S.spreadT = 0;
+      S.galleryT = 0;
       S.rotVel = damp(S.rotVel, 0, 4, 0.016);
-      break;
-    case 'two':
-    case 'three':
-    case 'four':
-    case 'six':
-      handShapeTick(label, now, 750);
       break;
     case 'five':
     case 'open':
-      S.spreadT = 1; S.galleryT = 0;
-      S.rotVel = Math.abs(info.cx - 0.5) < 0.07 ? 0 : (info.cx - 0.5) * -3.4;
-      handShapeTick('five', now, 750);
+      S.spreadT = 1;
+      S.galleryT = 0;
+      S.rotVel = 0;
       break;
-    case 'point': {
-      if (INK.on) break;              // 画笔模式下由主循环落笔
-      if (now - HANDS.lastPoint > 900) {
-        HANDS.lastPoint = now;
-        const tip = info.tip;
-        burstAtHand(tip.x, tip.y, 6);
-      }
-      handShapeTick('point', now, 1150);   // 食指多举一会儿 → 爱心
-      break;
-    }
-    case 'pinch': {
-      if (PHOTOGRAB.sp) break;         // 正在抓照片时不缩放镜头
-      // pinchD 已由 One Euro 滤波（原来这里还有一层 0.78 指数平滑，双层会让缩放明显滞后）
-      S.distT = clamp(BASE_D + (info.pinchD - 0.42) * 75, DIST_MIN, DIST_MAX);
-      break;
-    }
-    case 'ok': {
-      if (INK.on) {                       // 画笔模式：OK = 收工，保留作品
-        if (now - HANDS.lastWish > 1200) { HANDS.lastWish = now; setBrush(false); }
-        break;
-      }
-      if (now - HANDS.lastWish > 3200) {
-        HANDS.lastWish = now;
-        makeWish();
-      }
-      break;
-    }
     default: {
-      if (HANDS.hands.length < 2) S.rotVel = damp(S.rotVel, 0, 2.5, 0.016);
+      S.rotVel = damp(S.rotVel, 0, 2.5, 0.016);
     }
   }
 }

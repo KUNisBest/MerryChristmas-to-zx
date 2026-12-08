@@ -72,6 +72,7 @@ const disabledState = await page.evaluate(() => ({
   checked: document.querySelector('#gestureEnabled')?.checked,
   running: window.__aurora?.camera.running,
   status: document.querySelector('#gestureStatus')?.textContent,
+  spreadTarget: window.__aurora?.debug.S.spreadT,
 }))
 
 const result = {
@@ -89,6 +90,7 @@ if (
   enabledState.running !== true ||
   disabledState.checked !== false ||
   disabledState.running !== false ||
+  disabledState.spreadTarget !== 0 ||
   gestureRequests.length === 0 ||
   gestureRequests.some((url) => !url.startsWith('http://127.0.0.1:8782/')) ||
   consoleErrors.length > 0
