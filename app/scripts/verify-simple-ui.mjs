@@ -43,6 +43,11 @@ const initial = await page.evaluate(() => {
   }
 })
 
+await page.screenshot({
+  path: fileURLToPath(new URL('./simple-ui-initial.png', outputDir)),
+  fullPage: true,
+})
+
 await page.mouse.move(720, 450)
 await page.mouse.down()
 await page.mouse.move(940, 500, { steps: 12 })

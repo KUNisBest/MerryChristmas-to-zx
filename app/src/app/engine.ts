@@ -868,6 +868,38 @@ function buildSky() {
   pts.frustumCulled = false;
   pts.name = 'sky';
   scene.add(pts);
+
+  const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex,
+    color: 0xbcd8ff,
+    transparent: true,
+    opacity: 0.2,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    depthTest: false
+  }));
+  moonHalo.name = 'moonHalo';
+  moonHalo.position.set(-24, 20, -58);
+  moonHalo.scale.set(17, 17, 1);
+  scene.add(moonHalo);
+
+  const moonTex = radialTexture(128, [
+    [0, 'rgba(255,255,248,1)'],
+    [0.42, 'rgba(231,241,255,.95)'],
+    [0.72, 'rgba(198,221,255,.5)'],
+    [1, 'rgba(166,198,240,0)']
+  ]);
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: moonTex,
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false,
+    depthTest: false
+  }));
+  moon.name = 'moon';
+  moon.position.copy(moonHalo.position);
+  moon.scale.set(7.4, 7.4, 1);
+  scene.add(moon);
 }
 buildSky();
 
