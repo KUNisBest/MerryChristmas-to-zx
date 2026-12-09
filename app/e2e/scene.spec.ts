@@ -36,12 +36,15 @@ test.describe('snow night christmas tree', () => {
     await expect(page.locator('#gestureStatus')).toContainText('拖动环绕')
     const signature = await page.evaluate(() => {
       const points = (window as any).__aurora.debug.signature().points
+      const tree = (window as any).__aurora.debug.tree()
       return {
         text: points.geometry.userData.text,
         count: points.geometry.attributes.position.count,
         originCount: points.geometry.attributes.aOrigin.count,
         position: { x: points.position.x, y: points.position.y, z: points.position.z },
         scale: { x: points.scale.x, y: points.scale.y, z: points.scale.z },
+        starY: tree.starSprite.position.y,
+        starHaloY: tree.halo.position.y,
         fontLoaded: document.fonts.check('16px "Ma Shan Zheng"', '曾茜天天开心'),
       }
     })
@@ -55,6 +58,8 @@ test.describe('snow night christmas tree', () => {
     expect(signature.scale.x).toBeCloseTo(2 / 3)
     expect(signature.scale.y).toBeCloseTo(2 / 3)
     expect(signature.scale.z).toBeCloseTo(1 / 2)
+    expect(signature.starY).toBeCloseTo(12)
+    expect(signature.starHaloY).toBeCloseTo(12)
     expect(signature.fontLoaded).toBe(true)
     expect(gestureRequests).toHaveLength(0)
     expect(consoleErrors).toHaveLength(0)
@@ -81,6 +86,27 @@ test.describe('snow night christmas tree', () => {
 
     expect(after.rot - before.rot).toBeLessThan(-0.5)
     expect(after.pitch - before.pitch).toBeGreaterThan(0.005)
+  })
+
+  test('ambient fireworks loop without runtime errors', async ({ page }) => {
+    const runtimeErrors: string[] = []
+    page.on('pageerror', (error) => runtimeErrors.push(error.message))
+
+    await page.goto('/?intro=0')
+    await waitReady(page)
+    await page.waitForFunction(
+      () => (window as any).__aurora.debug.S.autoBurstAt > 2,
+      undefined,
+      { timeout: 8_000 },
+    )
+    await page.waitForTimeout(500)
+
+    expect(runtimeErrors).toHaveLength(0)
+    expect(
+      await page.evaluate(
+        () => (window as any).__aurora.debug.fireworks().parts.filter((part: { active: boolean }) => part.active).length,
+      ),
+    ).toBeGreaterThan(0)
   })
 
   test('camera gesture mode is opt-in and releases the camera', async ({ page }) => {

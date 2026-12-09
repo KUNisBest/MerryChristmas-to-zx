@@ -332,7 +332,7 @@ function buildTree(count) {
         ? edge * (0.9 + Math.random() * 0.1)
         : edge * Math.pow(Math.random(), 0.85);
       x = Math.cos(ang) * rr;
-      y = H + 0.66 + Math.sin(ang) * rr;
+      y = H + 1.16 + Math.sin(ang) * rr;
       z = rand(-0.16, 0.16);
       size = rand(0.085, 0.16);
       t = Math.random();
@@ -509,7 +509,7 @@ function buildTree(count) {
     depthWrite: false, depthTest: false, opacity: 0.62
   }));
   halo.name = 'treeHalo';
-  halo.position.set(0, H + 0.5, 0);
+  halo.position.set(0, H + 1.0, 0);
   halo.scale.set(2.9, 2.9, 1);
   halo.renderOrder = 5;
   group.add(halo);
@@ -520,7 +520,7 @@ function buildTree(count) {
     depthWrite: false, depthTest: false, opacity: 0.48
   }));
   starSprite.name = 'treeStar';
-  starSprite.position.set(0, H + 0.5, 0.2);
+  starSprite.position.set(0, H + 1.0, 0.2);
   starSprite.scale.set(2.7, 2.7, 1);
   starSprite.renderOrder = 6;
   group.add(starSprite);
@@ -1516,7 +1516,7 @@ const S = {
   lastBurst: 0, lastWish: 0,
   muted: true, clean: false,
   morph: 0, morphing: false,
-  autoBurstAt: 1e9
+  autoBurstAt: INTRO_ENABLED ? 3.1 : 1.8
 };
 
 /* ============================================================
@@ -3064,8 +3064,18 @@ function frame() {
 
   // 自动氛围烟花（不发声）
   if (t > S.autoBurstAt && !S.clean) {
-    S.autoBurstAt = t + rand(9, 18);
-    fireworks.burst(rand(-9, 9), rand(4, 12), rand(-4, 4), theme().fw, 150, 4.2, 1);
+    S.autoBurstAt = t + rand(3, 7);
+    const angle = S.rot + Math.PI + rand(-0.45, 0.45);
+    const radius = rand(18, 32);
+    fireworks.burst(
+      Math.sin(angle) * radius,
+      rand(8, 16),
+      Math.cos(angle) * radius,
+      theme().fw,
+      Math.round(rand(110, 170)),
+      rand(3.6, 4.8),
+      1
+    );
   }
 
   composer.render();
@@ -3658,7 +3668,7 @@ const api = {
   gesture: () => CTRL.debug(),
   // 调试用内部句柄
   debug: {
-    S, TUNE, tree: () => tree, signature: () => signature, INK, PHOTOGRAB, FSM, CTRL,
+    S, TUNE, tree: () => tree, signature: () => signature, fireworks: () => fireworks, INK, PHOTOGRAB, FSM, CTRL,
     intro: () => ({
       enabled: INTRO_ENABLED,
       active: INTRO.active,
