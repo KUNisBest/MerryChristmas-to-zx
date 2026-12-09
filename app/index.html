@@ -553,6 +553,13 @@ body.clean #studioPanel,body.clean #fsmHud{display:none!important}
       <span class="switch-track" aria-hidden="true"><i></i></span>
       <span id="gestureLabel">启用手势操控</span>
     </label>
+    <div class="snow-control">
+      <div class="snow-control__head">
+        <label for="snowDensity">下雪强度</label>
+        <output id="snowDensityValue" for="snowDensity">100%</output>
+      </div>
+      <input id="snowDensity" type="range" min="0" max="100" step="1" value="100">
+    </div>
     <p id="gestureStatus" role="status" aria-live="polite">拖动环绕 · 滚轮缩放</p>
     <p class="gesture-note">张开手掌分散，握拳聚拢。摄像头画面只在本地处理。</p>
   </aside>

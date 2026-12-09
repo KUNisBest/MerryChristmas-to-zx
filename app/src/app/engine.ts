@@ -69,10 +69,24 @@ const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth * 0.62, inner
 composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
+let snowDensity = 1;
+try {
+  const rawSnow = localStorage.getItem('xmas-snow-density');
+  const savedSnow = rawSnow === null ? NaN : Number(rawSnow);
+  if (Number.isFinite(savedSnow)) snowDensity = clamp(savedSnow, 0, 1);
+} catch (e) {}
+
 const U = {
   uTime: { value: 0 }, uPixel: { value: 1 },
-  uBright: { value: 1 }, uContrast: { value: 1 }, uSizeK: { value: 1 }
+  uBright: { value: 1 }, uContrast: { value: 1 }, uSizeK: { value: 1 },
+  uSnow: { value: snowDensity }
 };
+function setSnowDensity(value) {
+  snowDensity = clamp(Number(value) || 0, 0, 1);
+  U.uSnow.value = snowDensity;
+  try { localStorage.setItem('xmas-snow-density', String(snowDensity)); } catch (e) {}
+  return snowDensity;
+}
 function syncPixel() { U.uPixel.value = renderer.getPixelRatio() * innerHeight * 0.55; }
 syncPixel();
 
@@ -1062,9 +1076,14 @@ function buildSnow() {
     uniforms: Object.assign({}, U),
     vertexShader: `
       attribute float aSize; attribute float aSpeed; attribute float aSeed;
-      uniform float uTime, uPixel;
+      uniform float uTime, uPixel, uSnow;
       varying float vA;
       void main(){
+        if (aSeed > uSnow) {
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          gl_PointSize = 0.0;
+          return;
+        }
         vec3 p = position;
         p.y = mod(position.y - uTime * aSpeed * 0.55 - 4.0, 34.0) - 4.0;
         p.x += sin(uTime * 0.35 + aSeed * 22.0) * 0.9 + sin(uTime * 0.11 + aSeed * 4.0) * 1.7;
@@ -1072,7 +1091,7 @@ function buildSnow() {
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
         gl_PointSize = clamp(aSize * uPixel / max(0.6, -mv.z), 0.7, 9.0);
-        vA = 0.4 + 0.45 * sin(uTime * 1.2 + aSeed * 40.0);
+        vA = (0.4 + 0.45 * sin(uTime * 1.2 + aSeed * 40.0)) * (0.45 + 0.55 * uSnow);
       }`,
     fragmentShader: `
       varying float vA;
@@ -1200,6 +1219,65 @@ function buildGround() {
   disc.position.y = -1.72;
   disc.renderOrder = -2;
   scene.add(disc);
+
+  // 树冠外侧的程序化积雪：中央留出不规则空圈，避免枝叶下方出现穿帮雪面。
+  const snowGeo = new THREE.PlaneGeometry(44, 44).rotateX(-Math.PI / 2);
+  const snowMat = new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U),
+    transparent: true, depthWrite: false, depthTest: true,
+    vertexShader: `
+      varying vec2 vGround;
+      void main(){
+        vGround = position.xz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec2 vGround;
+      uniform float uSnow;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p){
+        vec2 i = floor(p), f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+      }
+      float fbm(vec2 p){
+        float v = 0.0, a = 0.5;
+        for(int i = 0; i < 4; i++){ v += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; }
+        return v;
+      }
+      void main(){
+        float r = length(vGround);
+        float angle = atan(vGround.y, vGround.x);
+        float inner = 5.15
+          + sin(angle * 3.0 + 1.6) * 0.38
+          + sin(angle * 7.0 - 0.8) * 0.22
+          + (noise(vGround * 0.24) - 0.5) * 0.5;
+        if(r < inner) discard;
+
+        float outer = 18.4
+          + sin(angle * 2.0 - 0.7) * 1.8
+          + sin(angle * 5.0 + 1.2) * 1.15;
+        float ring = smoothstep(inner, inner + 1.15, r)
+          * (1.0 - smoothstep(outer - 4.2, outer, r));
+        float broad = fbm(vGround * 0.28 + vec2(2.1, 5.3));
+        float islands = smoothstep(0.40, 0.70, broad);
+        float lace = fbm(vGround * 0.92 - vec2(4.7, 1.9));
+        float cover = ring * (islands * 0.78 + max(0.0, lace - 0.42) * 0.42);
+        cover *= smoothstep(0.015, 0.68, uSnow);
+        if(cover < 0.008) discard;
+
+        float glint = pow(max(0.0, noise(vGround * 7.5) - 0.72) * 3.6, 0.72);
+        vec3 frost = mix(vec3(0.40, 0.58, 0.76), vec3(0.88, 0.96, 1.0), broad);
+        frost += vec3(0.26, 0.34, 0.42) * glint;
+        gl_FragColor = vec4(frost, cover * (0.34 + 0.22 * uSnow));
+      }`
+  });
+  const snowBank = new THREE.Mesh(snowGeo, snowMat);
+  snowBank.name = 'groundSnow';
+  snowBank.position.y = -1.61;
+  snowBank.renderOrder = -1;
+  scene.add(snowBank);
 }
 buildGround();
 
@@ -3607,6 +3685,7 @@ $('btnRec').addEventListener('click', toggleRec);
 const LAYERS = () => ({
   sky: scene.getObjectByName('sky'),
   snow: scene.getObjectByName('snow'),
+  groundSnow: scene.getObjectByName('groundSnow'),
   aurora: scene.getObjectByName('aurora'),
   nebula: scene.getObjectByName('neb'),
   ground: scene.getObjectByName('ground'),
@@ -3632,6 +3711,8 @@ function addPhotoFromFile(file) {
 
 const api = {
   version: '2.1.0',
+  get snowDensity() { return snowDensity; },
+  setSnowDensity,
   // 主题 / 形态
   get theme() { return themeKey; },
   setTheme, themes: Object.keys(THEMES), themeLabels: Object.fromEntries(Object.keys(THEMES).map(k => [k, THEMES[k].label || k])),

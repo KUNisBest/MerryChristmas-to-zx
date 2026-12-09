@@ -88,6 +88,8 @@ export interface AuroraApi {
   shape: ShapeKey;
   shapeLabels: Record<ShapeKey, string>;
   setShape(k: ShapeKey): void;
+  snowDensity: number;
+  setSnowDensity(value: number): void;
   tune: TuneState;
   tuneDefaults: TuneState;
   rebuild(n: number): void;

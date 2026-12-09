@@ -88,6 +88,31 @@ test.describe('snow night christmas tree', () => {
     expect(after.pitch - before.pitch).toBeGreaterThan(0.005)
   })
 
+  test('snow density control updates the local scene', async ({ page }) => {
+    await page.goto('/?intro=0')
+    await waitReady(page)
+
+    const layout = await page.evaluate(() => {
+      const toggle = document.querySelector('.gesture-switch')?.getBoundingClientRect()
+      const range = document.getElementById('snowDensity') as HTMLInputElement
+      const slider = range.getBoundingClientRect()
+      range.value = '35'
+      range.dispatchEvent(new Event('input', { bubbles: true }))
+      return {
+        toggleBottom: toggle?.bottom ?? 0,
+        sliderTop: slider.top,
+        output: document.getElementById('snowDensityValue')?.textContent,
+        groundSnow: Boolean((window as any).__aurora.layers().groundSnow),
+      }
+    })
+    await page.waitForTimeout(100)
+
+    expect(layout.sliderTop).toBeGreaterThan(layout.toggleBottom)
+    expect(layout.output).toBe('35%')
+    expect(layout.groundSnow).toBe(true)
+    expect(await page.evaluate(() => (window as any).__aurora.snowDensity)).toBeCloseTo(0.35)
+  })
+
   test('open-palm settles in about 1.5 seconds and fist closes in about 2.2 seconds', async ({ page }) => {
     await page.goto('/?intro=0')
     await waitReady(page)

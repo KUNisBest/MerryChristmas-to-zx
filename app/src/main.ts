@@ -61,6 +61,21 @@ whenReady(() => {
   const aurora = api();
   const checkbox = document.getElementById('gestureEnabled') as HTMLInputElement | null;
   const status = document.getElementById('gestureStatus') as HTMLParagraphElement | null;
+  const snowRange = document.getElementById('snowDensity') as HTMLInputElement | null;
+  const snowValue = document.getElementById('snowDensityValue') as HTMLOutputElement | null;
+
+  if (snowRange && snowValue) {
+    const syncSnow = () => {
+      const percent = Number(snowRange.value);
+      snowRange.style.setProperty('--snow-fill', `${percent}%`);
+      snowRange.setAttribute('aria-valuetext', `${percent}%`);
+      snowValue.value = `${percent}%`;
+      aurora.setSnowDensity(percent / 100);
+    };
+    snowRange.value = String(Math.round(aurora.snowDensity * 100));
+    snowRange.addEventListener('input', syncSnow);
+    syncSnow();
+  }
 
   if (!checkbox || !status) return;
 
