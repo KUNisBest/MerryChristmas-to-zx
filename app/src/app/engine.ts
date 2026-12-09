@@ -595,11 +595,8 @@ function buildParticleSignature(name, wish) {
   geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
   geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
 
-  const createLayerMaterial = () => new THREE.ShaderMaterial({
-    uniforms: Object.assign({
-      uSignatureScale: { value: 2 / 3 },
-      uFaceFade: { value: 1 }
-    }, U),
+  const material = new THREE.ShaderMaterial({
+    uniforms: Object.assign({ uSignatureScale: { value: 2 / 3 } }, U),
     vertexShader: `
       attribute vec3 aColor;
       attribute float aSize;
@@ -626,13 +623,12 @@ function buildParticleSignature(name, wish) {
     fragmentShader: `
       varying vec3 vColor;
       varying float vAlpha;
-      uniform float uFaceFade;
       void main() {
         vec2 q = gl_PointCoord - 0.5;
         float d = length(q);
         if (d > 0.5) discard;
         float glow = pow(max(0.0, 1.0 - d * 2.0), 1.75);
-        gl_FragColor = vec4(vColor * (0.32 + glow * 0.75), glow * vAlpha * 0.78 * uFaceFade);
+        gl_FragColor = vec4(vColor * (0.32 + glow * 0.75), glow * vAlpha * 0.78);
       }
     `,
     transparent: true,
@@ -641,31 +637,20 @@ function buildParticleSignature(name, wish) {
     depthTest: true
   });
 
-  const frontMaterial = createLayerMaterial();
-  const backMaterial = createLayerMaterial();
-  const front = new THREE.Points(geometry, frontMaterial);
-  const back = new THREE.Points(geometry, backMaterial);
-  front.name = 'particleSignatureFront';
-  back.name = 'particleSignatureBack';
-  front.frustumCulled = false;
-  back.frustumCulled = false;
-  front.position.set(3.1, 2.85, 6.22);
-  back.position.set(-3.1, 2.85, -6.18);
-  front.scale.set(2 / 3, 2 / 3, 1 / 2);
-  back.scale.set(-2 / 3, 2 / 3, 1 / 2);
-  front.renderOrder = 5;
-  back.renderOrder = 4;
-  group.add(back, front);
+  const points = new THREE.Points(geometry, material);
+  points.name = 'particleSignature';
+  points.frustumCulled = false;
+  points.position.set(3.1, 2.85, 6.2);
+  points.scale.set(2 / 3, 2 / 3, 1 / 2);
+  points.renderOrder = 4;
+  group.add(points);
   group.name = 'signatureGroup';
-  return { group, points: front, front, back, geometry, frontMaterial, backMaterial };
+  return { group, points, geometry, material };
 }
 
 await document.fonts.load('400 210px "Ma Shan Zheng"', '曾茜天天开心').catch(() => []);
 const signature = buildParticleSignature('曾茜', '天天开心');
 scene.add(signature.group);
-const signatureNormal = new THREE.Vector3();
-const signatureCenter = new THREE.Vector3();
-const signatureToCamera = new THREE.Vector3();
 
 function paintTree() {
   const c = theme();
@@ -2963,12 +2948,8 @@ function frame() {
   tree.starSprite.scale.set(2.9 * pulse, 2.9 * pulse, 1);
   tree.starSprite.material.opacity = (0.32 + 0.08 * Math.sin(t * 1.4)) * S.dawn * starFade;
   tree.core.material.opacity = 0.14 * (1 - S.spread * 0.7) * S.dawn;
-  const signatureY = 2.85 + Math.sin(t * 0.72) * 0.035;
-  const signatureTilt = Math.sin(t * 0.28) * 0.025;
-  signature.front.position.y = signatureY;
-  signature.back.position.y = signatureY;
-  signature.front.rotation.y = signatureTilt;
-  signature.back.rotation.y = signatureTilt;
+  signature.points.position.y = 2.85 + Math.sin(t * 0.72) * 0.035;
+  signature.points.rotation.y = Math.sin(t * 0.28) * 0.025;
 
   // 相机围绕树干中心环绕；水平可转整圈，垂直只允许有限俯仰。
   const targetY = 4.7 + S.spread * 0.8;
@@ -2979,14 +2960,6 @@ function frame() {
     Math.cos(S.rot) * horizontal
   );
   camera.lookAt(0, targetY, 0);
-
-  signature.front.getWorldPosition(signatureCenter);
-  signatureNormal.set(Math.sin(signatureTilt), 0, Math.cos(signatureTilt));
-  signatureToCamera.copy(camera.position).sub(signatureCenter).normalize();
-  const facing = signatureNormal.dot(signatureToCamera);
-  const frontFade = clamp((facing + 0.14) / 0.28, 0, 1);
-  signature.frontMaterial.uniforms.uFaceFade.value = frontFade;
-  signature.backMaterial.uniforms.uFaceFade.value = 1 - frontFade;
 
   tickMorph(dt);
 

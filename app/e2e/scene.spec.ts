@@ -35,16 +35,12 @@ test.describe('snow night christmas tree', () => {
     await expect(page.locator('#gestureEnabled')).not.toBeChecked()
     await expect(page.locator('#gestureStatus')).toContainText('拖动环绕')
     const signature = await page.evaluate(() => {
-      const layer = (window as any).__aurora.debug.signature()
-      const points = layer.points
+      const points = (window as any).__aurora.debug.signature().points
       return {
         text: points.geometry.userData.text,
         count: points.geometry.attributes.position.count,
         position: { x: points.position.x, y: points.position.y, z: points.position.z },
         scale: { x: points.scale.x, y: points.scale.y, z: points.scale.z },
-        backScaleX: layer.back.scale.x,
-        backPositionX: layer.back.position.x,
-        backPositionZ: layer.back.position.z,
         fontLoaded: document.fonts.check('16px "Ma Shan Zheng"', '曾茜天天开心'),
       }
     })
@@ -53,13 +49,10 @@ test.describe('snow night christmas tree', () => {
     expect(signature.position.x).toBeCloseTo(3.1)
     expect(signature.position.y).toBeGreaterThan(2.8)
     expect(signature.position.y).toBeLessThan(2.9)
-    expect(signature.position.z).toBeCloseTo(6.22)
+    expect(signature.position.z).toBeCloseTo(6.2)
     expect(signature.scale.x).toBeCloseTo(2 / 3)
     expect(signature.scale.y).toBeCloseTo(2 / 3)
     expect(signature.scale.z).toBeCloseTo(1 / 2)
-    expect(signature.backScaleX).toBeCloseTo(-2 / 3)
-    expect(signature.backPositionX).toBeCloseTo(-3.1)
-    expect(signature.backPositionZ).toBeCloseTo(-6.18)
     expect(signature.fontLoaded).toBe(true)
     expect(gestureRequests).toHaveLength(0)
     expect(consoleErrors).toHaveLength(0)
@@ -86,39 +79,6 @@ test.describe('snow night christmas tree', () => {
 
     expect(after.rot - before.rot).toBeLessThan(-0.5)
     expect(after.pitch - before.pitch).toBeGreaterThan(0.005)
-  })
-
-  test('signature crossfades to a readable back face', async ({ page }) => {
-    await page.goto('/')
-    await waitReady(page)
-    await page.waitForTimeout(700)
-
-    const front = await page.evaluate(() => {
-      const layer = (window as any).__aurora.debug.signature()
-      return {
-        front: layer.frontMaterial.uniforms.uFaceFade.value,
-        back: layer.backMaterial.uniforms.uFaceFade.value,
-      }
-    })
-    expect(front.front).toBeGreaterThan(0.9)
-    expect(front.back).toBeLessThan(0.1)
-
-    await page.evaluate(() => {
-      const state = (window as any).__aurora.debug.S
-      state.rot = Math.PI
-      state.rotVel = 0
-    })
-    await page.waitForTimeout(250)
-
-    const back = await page.evaluate(() => {
-      const layer = (window as any).__aurora.debug.signature()
-      return {
-        front: layer.frontMaterial.uniforms.uFaceFade.value,
-        back: layer.backMaterial.uniforms.uFaceFade.value,
-      }
-    })
-    expect(back.front).toBeLessThan(0.1)
-    expect(back.back).toBeGreaterThan(0.9)
   })
 
   test('camera gesture mode is opt-in and releases the camera', async ({ page }) => {
