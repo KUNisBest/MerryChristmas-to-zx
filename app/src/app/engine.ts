@@ -540,6 +540,106 @@ let tree = buildTree();
 tree.group.name = 'treeGroup';
 scene.add(tree.group);
 
+function buildParticleSignature(text) {
+  const group = new THREE.Group();
+  const canvas = document.createElement('canvas');
+  canvas.width = 1000;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'italic 600 230px Georgia, "Times New Roman", serif';
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 8);
+
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const stride = LOW ? 4 : 3;
+  const positions = [];
+  const colors = [];
+  const sizes = [];
+  const seeds = [];
+  const color = new THREE.Color();
+  const c = theme();
+
+  for (let y = 0; y < canvas.height; y += stride) {
+    for (let x = 0; x < canvas.width; x += stride) {
+      if (pixels[(y * canvas.width + x) * 4 + 3] < 96) continue;
+      const seed = Math.random();
+      const edge = Math.random() < 0.08;
+      positions.push(
+        (x - canvas.width / 2) * (10.2 / canvas.width) + rand(-0.045, 0.045),
+        (canvas.height / 2 - y) * (10.2 / canvas.width) + rand(-0.035, 0.035),
+        rand(-0.45, 0.45) + (edge ? rand(-0.55, 0.55) : 0)
+      );
+      color.copy(c.band).lerp(c.foC, seed * 0.58);
+      color.multiplyScalar(0.72 + seed * 0.34);
+      colors.push(color.r, color.g, color.b);
+      sizes.push(edge ? rand(0.03, 0.08) : rand(0.065, 0.155));
+      seeds.push(seed);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.userData.text = text;
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('aColor', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
+  geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
+
+  const material = new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U),
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aSeed;
+      uniform float uTime;
+      uniform float uPixel;
+      uniform float uBright;
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        p.x += sin(uTime * 0.52 + aSeed * 31.0) * 0.025;
+        p.y += sin(uTime * 0.7 + aSeed * 47.0) * 0.04;
+        p.z += cos(uTime * 0.45 + aSeed * 19.0) * 0.035;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(aSize * uPixel / max(0.8, -mv.z), 0.65, 5.2);
+        float shimmer = 0.72 + 0.28 * sin(uTime * (0.8 + aSeed * 1.8) + aSeed * 70.0);
+        vColor = aColor * uBright;
+        vAlpha = shimmer;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vAlpha;
+      void main() {
+        vec2 q = gl_PointCoord - 0.5;
+        float d = length(q);
+        if (d > 0.5) discard;
+        float glow = pow(max(0.0, 1.0 - d * 2.0), 1.75);
+        gl_FragColor = vec4(vColor * (0.36 + glow * 0.9), glow * vAlpha * 0.92);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    depthTest: true
+  });
+
+  const points = new THREE.Points(geometry, material);
+  points.name = 'particleSignature';
+  points.frustumCulled = false;
+  points.position.set(0.3, 1.65, 7.7);
+  points.renderOrder = 4;
+  group.add(points);
+  group.name = 'signatureGroup';
+  return { group, points, geometry, material };
+}
+
+const signature = buildParticleSignature('hello');
+scene.add(signature.group);
+
 function paintTree() {
   const c = theme();
   const { kind, t, ci, seed } = tree.meta;
@@ -2835,6 +2935,8 @@ function frame() {
   tree.starSprite.scale.set(2.9 * pulse, 2.9 * pulse, 1);
   tree.starSprite.material.opacity = (0.32 + 0.08 * Math.sin(t * 1.4)) * S.dawn * starFade;
   tree.core.material.opacity = 0.14 * (1 - S.spread * 0.7) * S.dawn;
+  signature.points.position.y = 1.65 + Math.sin(t * 0.72) * 0.035;
+  signature.points.rotation.y = Math.sin(t * 0.28) * 0.025;
 
   // 相机围绕树干中心环绕；水平可转整圈，垂直只允许有限俯仰。
   const targetY = 4.7 + S.spread * 0.8;
@@ -3415,6 +3517,7 @@ const LAYERS = () => ({
   ground: scene.getObjectByName('ground'),
   groundDisc: scene.getObjectByName('groundDisc'),
   tree: tree.group,
+  signature: signature.group,
   photos: photoGroup,
   star: scene.getObjectByName('treeStar'),
   halo: scene.getObjectByName('treeHalo'),
@@ -3503,7 +3606,7 @@ const api = {
   // 手势控制器：真机调参 / 离线回放自测都读这里
   gesture: () => CTRL.debug(),
   // 调试用内部句柄
-  debug: { S, TUNE, tree: () => tree, INK, PHOTOGRAB, FSM, CTRL, analyze, applyHands, handShapeTick, tickPhotoGrab, screenToWorld, scene, renderer, camera }
+  debug: { S, TUNE, tree: () => tree, signature: () => signature, INK, PHOTOGRAB, FSM, CTRL, analyze, applyHands, handShapeTick, tickPhotoGrab, screenToWorld, scene, renderer, camera }
 };
 window.__aurora = api;
 

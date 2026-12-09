@@ -34,6 +34,17 @@ test.describe('snow night christmas tree', () => {
     await expect(page.locator('.snow-title h1')).toContainText('雪夜')
     await expect(page.locator('#gestureEnabled')).not.toBeChecked()
     await expect(page.locator('#gestureStatus')).toContainText('拖动环绕')
+    const signature = await page.evaluate(() => {
+      const points = (window as any).__aurora.debug.signature().points
+      return {
+        text: points.geometry.userData.text,
+        count: points.geometry.attributes.position.count,
+        z: points.position.z,
+      }
+    })
+    expect(signature.text).toBe('hello')
+    expect(signature.count).toBeGreaterThan(500)
+    expect(signature.z).toBeGreaterThan(0)
     expect(gestureRequests).toHaveLength(0)
     expect(consoleErrors).toHaveLength(0)
   })
