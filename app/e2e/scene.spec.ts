@@ -39,13 +39,20 @@ test.describe('snow night christmas tree', () => {
       return {
         text: points.geometry.userData.text,
         count: points.geometry.attributes.position.count,
-        z: points.position.z,
+        position: { x: points.position.x, y: points.position.y, z: points.position.z },
+        scale: { x: points.scale.x, y: points.scale.y, z: points.scale.z },
         fontLoaded: document.fonts.check('16px "Ma Shan Zheng"', '曾茜天天开心'),
       }
     })
     expect(signature.text).toBe('曾茜\n天天开心')
     expect(signature.count).toBeGreaterThan(500)
-    expect(signature.z).toBeGreaterThan(0)
+    expect(signature.position.x).toBeCloseTo(3.1)
+    expect(signature.position.y).toBeGreaterThan(1.8)
+    expect(signature.position.y).toBeLessThan(1.9)
+    expect(signature.position.z).toBeCloseTo(6.2)
+    expect(signature.scale.x).toBeCloseTo(2 / 3)
+    expect(signature.scale.y).toBeCloseTo(2 / 3)
+    expect(signature.scale.z).toBeCloseTo(1 / 2)
     expect(signature.fontLoaded).toBe(true)
     expect(gestureRequests).toHaveLength(0)
     expect(consoleErrors).toHaveLength(0)

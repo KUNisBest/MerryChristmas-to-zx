@@ -596,7 +596,7 @@ function buildParticleSignature(name, wish) {
   geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
 
   const material = new THREE.ShaderMaterial({
-    uniforms: Object.assign({}, U),
+    uniforms: Object.assign({ uSignatureScale: { value: 2 / 3 } }, U),
     vertexShader: `
       attribute vec3 aColor;
       attribute float aSize;
@@ -604,6 +604,7 @@ function buildParticleSignature(name, wish) {
       uniform float uTime;
       uniform float uPixel;
       uniform float uBright;
+      uniform float uSignatureScale;
       varying vec3 vColor;
       varying float vAlpha;
       void main() {
@@ -613,7 +614,7 @@ function buildParticleSignature(name, wish) {
         p.z += cos(uTime * 0.45 + aSeed * 19.0) * 0.035;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(aSize * uPixel / max(0.8, -mv.z), 0.75, 7.2);
+        gl_PointSize = clamp(aSize * uSignatureScale * uPixel / max(0.8, -mv.z), 0.65, 5.2);
         float shimmer = 0.72 + 0.28 * sin(uTime * (0.8 + aSeed * 1.8) + aSeed * 70.0);
         vColor = aColor * uBright;
         vAlpha = shimmer;
@@ -639,7 +640,8 @@ function buildParticleSignature(name, wish) {
   const points = new THREE.Points(geometry, material);
   points.name = 'particleSignature';
   points.frustumCulled = false;
-  points.position.set(4.1, 1.85, 7.2);
+  points.position.set(3.1, 1.85, 6.2);
+  points.scale.set(2 / 3, 2 / 3, 1 / 2);
   points.renderOrder = 4;
   group.add(points);
   group.name = 'signatureGroup';
