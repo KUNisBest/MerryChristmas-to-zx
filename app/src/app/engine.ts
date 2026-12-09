@@ -582,7 +582,7 @@ function buildParticleSignature(name, wish) {
       const finalY = (canvas.height / 2 - y) * (8.1 / canvas.width) + rand(-0.032, 0.032);
       const finalZ = rand(-0.45, 0.45) + (edge ? rand(-0.55, 0.55) : 0);
       const direction = Math.floor(Math.random() * 4) * Math.PI / 2 + rand(-0.34, 0.34);
-      const reach = rand(5.2, 9.2);
+      const reach = rand(3.8, 6.5);
       positions.push(finalX, finalY, finalZ);
       origins.push(
         finalX + Math.cos(direction) * reach,
@@ -2938,15 +2938,14 @@ function frame() {
   const t = clock.elapsedTime;
   if (INTRO.enabled && INTRO.startedAt === 0) INTRO.startedAt = nowMs;
   const introElapsed = INTRO.enabled ? nowMs - INTRO.startedAt : Infinity;
-  const introStar = INTRO_ENABLED ? softstep(1450, 2150, introElapsed) : 1;
-  const introName = INTRO_ENABLED ? softstep(2200, 3200, introElapsed) : 1;
-  const introWish = INTRO_ENABLED ? softstep(3200, 4300, introElapsed) : 1;
+  const introStar = INTRO_ENABLED ? softstep(900, 1500, introElapsed) : 1;
+  const introSignature = INTRO_ENABLED ? softstep(850, 2200, introElapsed) : 1;
 
-  if (INTRO.enabled && !INTRO.gatherStarted && introElapsed >= 500) {
+  if (INTRO.enabled && !INTRO.gatherStarted && introElapsed >= 250) {
     INTRO.gatherStarted = true;
     S.spreadT = 0;
   }
-  if (INTRO.active && introElapsed >= 4600) INTRO.active = false;
+  if (INTRO.active && introElapsed >= 2400) INTRO.active = false;
 
   // 粒子飘动速度独立于真实时间，供滑杆调节
   U.uTime.value += dt * TUNE.speed;
@@ -2987,8 +2986,8 @@ function frame() {
   tree.core.material.opacity = 0.14 * (1 - S.spread * 0.7) * S.dawn;
   signature.points.position.set(3.1, 2.85 + Math.sin(t * 0.72) * 0.035, 6.2);
   signature.points.rotation.y = Math.sin(t * 0.28) * 0.025;
-  signature.material.uniforms.uNameReveal.value = introName;
-  signature.material.uniforms.uWishReveal.value = introWish;
+  signature.material.uniforms.uNameReveal.value = introSignature;
+  signature.material.uniforms.uWishReveal.value = introSignature;
 
   // 相机围绕树干中心环绕；水平可转整圈，垂直只允许有限俯仰。
   const targetY = 4.7 + S.spread * 0.8;
@@ -3692,7 +3691,7 @@ $('loadBar').style.width = '45%';
   if (params.get('backend') === 'fbo') setGpuBackend('fbo');
   else if (params.get('gpu') === '0') setGpuBackend('webgl');
   else if (GPU.mode !== 'webgl' && GPU.mode !== 'fbo') {
-    setTimeout(() => { void initGpuCompute(); }, INTRO_ENABLED ? 4800 : 900);
+    setTimeout(() => { void initGpuCompute(); }, INTRO_ENABLED ? 3000 : 900);
   }
 
   // 套用上次保存的粒子参数（数量变了就重建一次）
