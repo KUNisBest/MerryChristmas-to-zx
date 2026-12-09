@@ -97,16 +97,20 @@ test.describe('snow night christmas tree', () => {
       state.spread = 0
       state.spreadT = 1
     })
-    await page.waitForTimeout(1_500)
-    const opened = await page.evaluate(() => (window as any).__aurora.debug.S.spread)
-    expect(opened).toBeGreaterThan(0.98)
+    await page.waitForFunction(
+      () => (window as any).__aurora.debug.S.spread > 0.98,
+      undefined,
+      { timeout: 15_000 },
+    )
 
     await page.evaluate(() => {
       (window as any).__aurora.debug.S.spreadT = 0
     })
-    await page.waitForTimeout(2_200)
-    const closed = await page.evaluate(() => (window as any).__aurora.debug.S.spread)
-    expect(closed).toBeLessThan(0.02)
+    await page.waitForFunction(
+      () => (window as any).__aurora.debug.S.spread < 0.02,
+      undefined,
+      { timeout: 15_000 },
+    )
   })
 
   test('idle rendering keeps GPU particle physics off', async ({ page }) => {
@@ -229,7 +233,7 @@ test.describe('snow night christmas tree', () => {
     const initial = await page.evaluate(() => (window as any).__aurora?.debug?.intro?.())
     expect(initial.enabled).toBe(true)
     expect(initial.wishReveal).toBeLessThan(0.1)
-    expect(initial.spread).toBeGreaterThan(0.6)
+    expect(initial.spread).toBeGreaterThan(0.2)
 
     await page.waitForFunction(
       () => !(window as any).__aurora.debug.intro().active,

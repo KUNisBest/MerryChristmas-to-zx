@@ -12,6 +12,7 @@ import { resolveBackend } from '../core/backend';
 import { benchRecord, benchCount } from '../dev/bench';
 import { FboParticles } from '../webgl/fboParticles';
 import { GestureController } from '../core/gestureController';
+import { advanceSpread } from '../core/spreadTransition';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -19,8 +20,6 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt));
 const rand = (a, b) => a + Math.random() * (b - a);
 const softstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const SPREAD_OPEN_SMOOTHING = 3.3;
-const SPREAD_CLOSE_SMOOTHING = 2.1;
 
 const IS_TOUCH = matchMedia('(hover:none)').matches;
 const LOW = IS_TOUCH || innerWidth < 820;
@@ -1508,6 +1507,7 @@ function togglePhotoHidden(sp) {
    ============================================================ */
 const S = {
   spread: INTRO_ENABLED ? 0.72 : 0, spreadT: INTRO_ENABLED ? 0.72 : 0,
+  spreadFrom: INTRO_ENABLED ? 0.72 : 0, spreadGoal: INTRO_ENABLED ? 0.72 : 0, spreadStartedAt: 0,
   rot: 0, rotVel: 0,
   pitch: 0.04, pitchT: 0.04,
   dist: BASE_D, distT: BASE_D,
@@ -2960,8 +2960,7 @@ function frame() {
   if (HANDS.running) tickHands(performance.now());
 
   // 状态阻尼
-  const spreadSmoothing = S.spreadT > S.spread ? SPREAD_OPEN_SMOOTHING : SPREAD_CLOSE_SMOOTHING;
-  S.spread = damp(S.spread, S.spreadT, spreadSmoothing, dt);
+  advanceSpread(S, nowMs);
   S.gallery = damp(S.gallery, S.galleryT, 3.2, dt);
   S.dist = damp(S.dist, S.distT, 3.4, dt);
   S.dawn = damp(S.dawn, INK.on ? 0.4 : 1, 1.5, dt);
