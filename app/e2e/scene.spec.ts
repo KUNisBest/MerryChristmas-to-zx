@@ -42,7 +42,7 @@ test.describe('snow night christmas tree', () => {
         z: points.position.z,
       }
     })
-    expect(signature.text).toBe('hello')
+    expect(signature.text).toBe('曾茜\n天天开心')
     expect(signature.count).toBeGreaterThan(500)
     expect(signature.z).toBeGreaterThan(0)
     expect(gestureRequests).toHaveLength(0)

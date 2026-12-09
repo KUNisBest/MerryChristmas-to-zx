@@ -540,17 +540,24 @@ let tree = buildTree();
 tree.group.name = 'treeGroup';
 scene.add(tree.group);
 
-function buildParticleSignature(text) {
+function buildParticleSignature(name, wish) {
   const group = new THREE.Group();
   const canvas = document.createElement('canvas');
-  canvas.width = 1000;
-  canvas.height = 320;
+  canvas.width = 760;
+  canvas.height = 520;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = 'italic 600 230px Georgia, "Times New Roman", serif';
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 8);
+  ctx.font = '600 210px "STKaiti", "KaiTi", "FangSong", serif';
+  ctx.fillText(name, 380, 205);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 5;
+  ctx.strokeText(name, 380, 205);
+  ctx.font = '600 108px "STKaiti", "KaiTi", "Songti SC", serif';
+  ctx.fillText(wish, 420, 388);
+  ctx.lineWidth = 3;
+  ctx.strokeText(wish, 420, 388);
 
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const stride = LOW ? 4 : 3;
@@ -566,21 +573,23 @@ function buildParticleSignature(text) {
       if (pixels[(y * canvas.width + x) * 4 + 3] < 96) continue;
       const seed = Math.random();
       const edge = Math.random() < 0.08;
+      const primary = y < canvas.height * 0.62;
       positions.push(
-        (x - canvas.width / 2) * (10.2 / canvas.width) + rand(-0.045, 0.045),
-        (canvas.height / 2 - y) * (10.2 / canvas.width) + rand(-0.035, 0.035),
+        (x - canvas.width / 2) * (8.1 / canvas.width) + rand(-0.04, 0.04),
+        (canvas.height / 2 - y) * (8.1 / canvas.width) + rand(-0.032, 0.032),
         rand(-0.45, 0.45) + (edge ? rand(-0.55, 0.55) : 0)
       );
-      color.copy(c.band).lerp(c.foC, seed * 0.58);
+      if (primary) color.copy(c.band).lerp(c.star, seed * 0.34);
+      else color.copy(c.band).lerp(c.foC, 0.42 + seed * 0.28);
       color.multiplyScalar(0.72 + seed * 0.34);
       colors.push(color.r, color.g, color.b);
-      sizes.push(edge ? rand(0.03, 0.08) : rand(0.065, 0.155));
+      sizes.push(edge ? rand(0.03, 0.075) : rand(primary ? 0.075 : 0.065, primary ? 0.17 : 0.145));
       seeds.push(seed);
     }
   }
 
   const geometry = new THREE.BufferGeometry();
-  geometry.userData.text = text;
+  geometry.userData.text = `${name}\n${wish}`;
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('aColor', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
@@ -630,14 +639,14 @@ function buildParticleSignature(text) {
   const points = new THREE.Points(geometry, material);
   points.name = 'particleSignature';
   points.frustumCulled = false;
-  points.position.set(0.3, 1.65, 7.7);
+  points.position.set(4.1, 1.85, 7.2);
   points.renderOrder = 4;
   group.add(points);
   group.name = 'signatureGroup';
   return { group, points, geometry, material };
 }
 
-const signature = buildParticleSignature('hello');
+const signature = buildParticleSignature('曾茜', '天天开心');
 scene.add(signature.group);
 
 function paintTree() {
@@ -2936,7 +2945,7 @@ function frame() {
   tree.starSprite.scale.set(2.9 * pulse, 2.9 * pulse, 1);
   tree.starSprite.material.opacity = (0.32 + 0.08 * Math.sin(t * 1.4)) * S.dawn * starFade;
   tree.core.material.opacity = 0.14 * (1 - S.spread * 0.7) * S.dawn;
-  signature.points.position.y = 1.65 + Math.sin(t * 0.72) * 0.035;
+  signature.points.position.y = 1.85 + Math.sin(t * 0.72) * 0.035;
   signature.points.rotation.y = Math.sin(t * 0.28) * 0.025;
 
   // 相机围绕树干中心环绕；水平可转整圈，垂直只允许有限俯仰。
