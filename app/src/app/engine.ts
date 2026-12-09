@@ -1516,7 +1516,7 @@ const S = {
   lastBurst: 0, lastWish: 0,
   muted: true, clean: false,
   morph: 0, morphing: false,
-  autoBurstAt: INTRO_ENABLED ? 3.1 : 1.8
+  autoBurstAt: INTRO_ENABLED ? 2.8 : 1.2
 };
 
 /* ============================================================
@@ -3064,17 +3064,17 @@ function frame() {
 
   // 自动氛围烟花（不发声）
   if (t > S.autoBurstAt && !S.clean) {
-    S.autoBurstAt = t + rand(3, 7);
-    const angle = S.rot + Math.PI + rand(-0.45, 0.45);
+    S.autoBurstAt = t + rand(1.5, 3.5);
+    const angle = S.rot + Math.PI + rand(-0.9, 0.9);
     const radius = rand(18, 32);
     fireworks.burst(
       Math.sin(angle) * radius,
-      rand(8, 16),
+      rand(5, 23),
       Math.cos(angle) * radius,
       theme().fw,
-      Math.round(rand(110, 170)),
+      Math.round(rand(220, 340)),
       rand(3.6, 4.8),
-      1
+      2
     );
   }
 
