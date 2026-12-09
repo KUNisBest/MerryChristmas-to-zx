@@ -26,7 +26,7 @@ test.describe('snow night christmas tree', () => {
     })
     page.on('pageerror', (error) => consoleErrors.push(error.message))
 
-    await page.goto('/')
+    await page.goto('/?intro=0')
     await waitReady(page)
     await page.waitForTimeout(1_000)
 
@@ -59,7 +59,7 @@ test.describe('snow night christmas tree', () => {
   })
 
   test('drag orbits the camera around the tree', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/?intro=0')
     await waitReady(page)
     await page.waitForTimeout(700)
 
@@ -91,7 +91,7 @@ test.describe('snow night christmas tree', () => {
       }
     })
 
-    await page.goto('/')
+    await page.goto('/?intro=0')
     await waitReady(page)
     await page.locator('.gesture-switch').click()
 
@@ -124,7 +124,7 @@ test.describe('snow night christmas tree', () => {
 
   test('mobile layout stays within the viewport', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
+    await page.goto('/?intro=0')
     await waitReady(page)
     await page.waitForTimeout(800)
 
@@ -147,9 +147,40 @@ test.describe('snow night christmas tree', () => {
   })
 
   test('WebGL backend fallback is available', async ({ page }) => {
-    await page.goto('/?gpu=0')
+    await page.goto('/?gpu=0&intro=0')
     await waitReady(page)
     const stats = await page.evaluate(() => (window as any).__aurora.stats())
     expect(stats.backend).toBe('webgl')
+  })
+
+  test('signature assembly runs once and then settles', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForFunction(
+      () => Boolean((window as any).__aurora),
+      undefined,
+      { timeout: 10_000 },
+    )
+
+    const initial = await page.evaluate(() => (window as any).__aurora?.debug?.intro?.())
+    expect(initial.enabled).toBe(true)
+    expect(initial.wishReveal).toBeLessThan(0.1)
+    expect(initial.spread).toBeGreaterThan(0.6)
+
+    await page.waitForFunction(
+      () => !(window as any).__aurora.debug.intro().active,
+      undefined,
+      { timeout: 8_000 },
+    )
+
+    const settled = await page.evaluate(() => (window as any).__aurora.debug.intro())
+    expect(settled.spread).toBeLessThan(0.05)
+    expect(settled.nameReveal).toBeGreaterThan(0.99)
+    expect(settled.wishReveal).toBeGreaterThan(0.99)
+
+    await page.waitForTimeout(700)
+    const later = await page.evaluate(() => (window as any).__aurora.debug.intro())
+    expect(later.nameReveal).toBe(1)
+    expect(later.wishReveal).toBe(1)
+    expect(later.active).toBe(false)
   })
 })

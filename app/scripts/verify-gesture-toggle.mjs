@@ -30,7 +30,7 @@ page.on('console', (message) => {
 })
 page.on('pageerror', (error) => consoleErrors.push(error.message))
 
-await page.goto('http://127.0.0.1:8782', { waitUntil: 'networkidle' })
+await page.goto('http://127.0.0.1:8782/?intro=0', { waitUntil: 'networkidle' })
 await page.waitForFunction(() => Boolean(window.__aurora))
 
 const checkbox = page.locator('#gestureEnabled')

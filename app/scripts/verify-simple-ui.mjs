@@ -29,7 +29,7 @@ page.on('request', (request) => {
   }
 })
 
-await page.goto('http://127.0.0.1:8782', { waitUntil: 'networkidle' })
+await page.goto('http://127.0.0.1:8782/?intro=0', { waitUntil: 'networkidle' })
 await page.waitForFunction(() => Boolean(window.__aurora))
 await page.waitForTimeout(1400)
 
