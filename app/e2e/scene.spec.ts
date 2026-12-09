@@ -88,6 +88,43 @@ test.describe('snow night christmas tree', () => {
     expect(after.pitch - before.pitch).toBeGreaterThan(0.005)
   })
 
+  test('open-palm and fist transitions settle within one second', async ({ page }) => {
+    await page.goto('/?intro=0')
+    await waitReady(page)
+
+    await page.evaluate(() => {
+      const state = (window as any).__aurora.debug.S
+      state.spread = 0
+      state.spreadT = 1
+    })
+    await page.waitForTimeout(800)
+    const opened = await page.evaluate(() => (window as any).__aurora.debug.S.spread)
+    expect(opened).toBeGreaterThan(0.95)
+
+    await page.evaluate(() => {
+      (window as any).__aurora.debug.S.spreadT = 0
+    })
+    await page.waitForTimeout(800)
+    const closed = await page.evaluate(() => (window as any).__aurora.debug.S.spread)
+    expect(closed).toBeLessThan(0.05)
+  })
+
+  test('idle rendering keeps GPU particle physics off', async ({ page }) => {
+    await page.goto('/?intro=0')
+    await waitReady(page)
+    await page.waitForTimeout(1_200)
+
+    const idle = await page.evaluate(() => ({
+      backend: (window as any).__aurora.backend(),
+      gpuPath: (window as any).__aurora.debug.tree().uni.uGpu.value,
+      texturePath: (window as any).__aurora.debug.tree().uni.uTex.value,
+    }))
+    if (idle.backend.active) {
+      expect(idle.gpuPath).toBe(0)
+      expect(idle.texturePath).toBe(0)
+    }
+  })
+
   test('ambient fireworks loop without runtime errors', async ({ page }) => {
     const runtimeErrors: string[] = []
     page.on('pageerror', (error) => runtimeErrors.push(error.message))

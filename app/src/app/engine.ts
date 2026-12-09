@@ -19,6 +19,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt));
 const rand = (a, b) => a + Math.random() * (b - a);
 const softstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const SPREAD_SMOOTHING = 6.5;
 
 const IS_TOUCH = matchMedia('(hover:none)').matches;
 const LOW = IS_TOUCH || innerWidth < 820;
@@ -1538,6 +1539,8 @@ let rebuildTimer = 0;
 function rebuildTree(n) {
   const N = Math.max(3000, Math.round(n));
   if (tree.meta.kind.length === N) return;
+  GPU.sampled = false;
+  GPU.base = null;
   const spreadNow = S.spread;
   const old = tree;
   old.group.remove(photoGroup);
@@ -2956,7 +2959,7 @@ function frame() {
   if (HANDS.running) tickHands(performance.now());
 
   // 状态阻尼
-  S.spread = damp(S.spread, S.spreadT, 3.8, dt);
+  S.spread = damp(S.spread, S.spreadT, SPREAD_SMOOTHING, dt);
   S.gallery = damp(S.gallery, S.galleryT, 3.2, dt);
   S.dist = damp(S.dist, S.distT, 3.4, dt);
   S.dawn = damp(S.dawn, INK.on ? 0.4 : 1, 1.5, dt);
@@ -2969,8 +2972,10 @@ function frame() {
     if (!HANDS.hands.length || S.label === 'none') S.rotVel = damp(S.rotVel, 0, 3.0, dt);
   }
   S.pitch = damp(S.pitch, S.pitchT, 7.0, dt);
-  // 开场粒子云先不开 Bloom，避免首屏过度绘制和泛光合成同时抢 GPU。
-  bloomPass.enabled = perfTier > 0 && (!INTRO.enabled || introElapsed >= 1200);
+  // Bloom 延迟入场并从 0 渐亮，避免开场时整棵树忽然亮一下。
+  const bloomFade = INTRO.enabled ? softstep(900, 1700, introElapsed) : 1;
+  bloomPass.enabled = perfTier > 0 && (!INTRO.enabled || introElapsed >= 900);
+  bloomPass.strength = (perfTier >= 2 ? TUNE.glow : TUNE.glow * 0.72) * bloomFade;
 
   tree.group.rotation.y = 0;
   tree.uni.uSpread.value = S.spread;
@@ -3185,6 +3190,9 @@ const GPU = {
   compute: null as PingPongParticles | null,
   fbo: null as FboParticles | null,
   active: false,
+  physicsOn: false,
+  sampled: false,
+  settleUntil: 0,
   ready: false,
   error: '',
   readbackHz: 0,
@@ -3218,8 +3226,9 @@ function buildGpuBase(): Float32Array {
 function syncGpuHud() {
   const g = $('hudGpu');
   if (!g) return;
-  if (GPU.active && GPU.fbo) g.textContent = 'FBO · GPU-resident';
-  else if (GPU.active) g.textContent = 'WebGPU · ping-pong';
+  if (GPU.physicsOn && GPU.fbo) g.textContent = 'FBO · GPU-resident';
+  else if (GPU.physicsOn) g.textContent = 'WebGPU · ping-pong';
+  else if (GPU.active) g.textContent = GPU.fbo ? 'FBO · 按需' : 'WebGPU · 按需';
   else if (GPU.error) g.textContent = 'WebGL2 · ' + GPU.error;
   else g.textContent = renderer.capabilities.isWebGL2 ? 'WebGL2' : 'WebGL1';
 }
@@ -3263,7 +3272,7 @@ async function initGpuCompute() {
   // 所以下面每个提前返回 / 失败分支都要把它置为 true，否则外部自检会误判卡死。
   if (!('gpu' in navigator) || !navigator.gpu) { GPU.error = '浏览器无 WebGPU'; GPU.ready = true; syncGpuHud(); return; }
 
-  const readbackHz = Number(new URLSearchParams(location.search).get('readbackHz')) || 0;
+  const readbackHz = Number(new URLSearchParams(location.search).get('readbackHz')) || 24;
   GPU.readbackHz = readbackHz;
   GPU.interp = new URLSearchParams(location.search).get('interp') !== '0';
 
@@ -3279,6 +3288,7 @@ async function initGpuCompute() {
     g.reset(base as Float32Array<ArrayBuffer>);
     stage = 'bind';
     GPU.compute = g;
+    GPU.sampled = false;
     GPU.ready = true;
     GPU.error = '';
     const decision = resolveBackend(GPU.mode, {
@@ -3288,7 +3298,7 @@ async function initGpuCompute() {
     });
     GPU.active = decision.active;
     syncGpuHud();
-    toast('WebGPU 已启用 · 粒子物理走 ping-pong compute', 2600);
+    toast('WebGPU 已就绪 · 粒子物理按需启用', 2600);
   } catch (e: any) {
     GPU.error = 'WebGPU 初始化失败';
     GPU.ready = true; // WebGL 渲染仍在跑，后端可用
@@ -3302,6 +3312,8 @@ function setGpuBackend(kind: string) {
   if (GPU.mode === 'fbo') { initFboCompute(); return; }
   if (GPU.mode === 'webgl') {
     GPU.active = false;
+    GPU.physicsOn = false;
+    GPU.settleUntil = 0;
     GPU.ready = true;
     GPU.error = '';
     syncGpuHud();
@@ -3323,9 +3335,9 @@ function tickHud() {
     if (ff) ff.textContent = '力场 ' + FIELD_NAME[FIELD.mode] + ' · 强度 ' + FIELD.power.toFixed(2);
     syncGpuHud();
   }
-  V2HUD.gpu = GPU.active && GPU.fbo
+  V2HUD.gpu = GPU.physicsOn && GPU.fbo
     ? 'FBO · GPU-resident'
-    : (GPU.active ? 'WebGPU · ping-pong' : (renderer.capabilities.isWebGL2 ? 'WebGL2' : 'WebGL1'));
+    : (GPU.physicsOn ? 'WebGPU · ping-pong' : (renderer.capabilities.isWebGL2 ? 'WebGL2' : 'WebGL1'));
 }
 
 /* 每帧更新力场：手掌位置 → uniform，力场开关做阻尼淡入淡出，CPU 只写 uniform 不回读粒子 */
@@ -3353,9 +3365,27 @@ function updateField(dt) {
     effOn = 1;
   }
 
+  const pulseActive = U.uTime.value - u.uPulseT.value < 2.7;
+  const physicsNeeded = FIELD.pulse || pulseActive ||
+    (FIELD.mode !== 0 && (effOn > 0 || u.uHandOn.value > 0.01));
+  if (!physicsNeeded && GPU.physicsOn) GPU.settleUntil = U.uTime.value + 0.8;
+  const physicsRunning = physicsNeeded || U.uTime.value < GPU.settleUntil;
+  if (!physicsRunning) {
+    GPU.physicsOn = false;
+    GPU.sampled = false;
+    GPU.settleUntil = 0;
+    u.uGpu.value = 0;
+    u.uTex.value = 0;
+    u.uHandOn.value = damp(u.uHandOn.value, 0, 4.5, dt);
+    u.uCurl.value = damp(u.uCurl.value, 0, 3, dt);
+    tickHud();
+    return;
+  }
+
   /* FBO 路径：位置常驻 GPU 纹理，零回读 */
   const fbo = GPU.fbo;
   if (fbo && GPU.active) {
+    GPU.physicsOn = true;
     if (FIELD.pulse) { FIELD.pulse = false; u.uPulseOrg.value.copy(u.uHandPos.value); FIELD.pulseT = U.uTime.value; }
     const powered = FIELD.power * (FIELD.mode === 3 ? 1.3 : 1) * (POINTER.on && POINTER.grabbing && !HANDS.running ? 1.45 : 1);
     const baseStart = performance.now();
@@ -3389,6 +3419,7 @@ function updateField(dt) {
   /* WebGPU 路径：位置积分交给 compute，shader 里的力场块全部失效 */
   const gpu = GPU.compute;
   if (gpu && GPU.active) {
+    GPU.physicsOn = true;
     if (FIELD.pulse) { FIELD.pulse = false; u.uPulseOrg.value.copy(u.uHandPos.value); FIELD.pulseT = U.uTime.value; }
     const powered = FIELD.power * (FIELD.mode === 3 ? 1.3 : 1) * (POINTER.on && POINTER.grabbing && !HANDS.running ? 1.45 : 1);
     const baseStart = performance.now();
@@ -3415,6 +3446,7 @@ function updateField(dt) {
     const tmp = (GPU.tmp ??= new Float32Array(cur.length));
     // 回读到临时数组，拿到新样本才滚动：prev ← cur，cur ← 新样本，插值系数归零
     if (gpu.readInto(tmp)) {
+      GPU.sampled = true;
       prev.set(cur);
       cur.set(tmp);
       attr.needsUpdate = true;
@@ -3427,17 +3459,18 @@ function updateField(dt) {
       u.uPhysMix.value = 0;
       benchCount('gpu.interpSnapshots');
     }
-    // 两帧快照之间逐帧推进，渲染端平滑过渡（回读 ~11Hz，渲染 ~45fps）
+    // 两帧快照之间逐帧推进，渲染端平滑过渡（默认回读约 24Hz）
     u.uPhysMix.value = GPU.interp
       ? Math.min(1, u.uPhysMix.value + dt / (GPU.readbackIntervalMs / 1000))
       : 1;
-    u.uGpu.value = 1;
+    u.uGpu.value = GPU.sampled ? 1 : 0;
     u.uTex.value = 0;
     u.uHandOn.value = 0;
     u.uPulseT.value = -999;
     tickHud();
     return;
   }
+  GPU.physicsOn = false;
   u.uGpu.value = 0;
   u.uTex.value = 0;
   u.uHandOn.value = damp(u.uHandOn.value, FIELD.mode === 0 ? 0 : effOn, 4.5, dt);
@@ -3654,9 +3687,9 @@ const api = {
   stats: () => ({
     fps: V2HUD.fps,
     count: tree.meta.kind.length,
-    gpu: GPU.active && GPU.fbo
+    gpu: GPU.physicsOn && GPU.fbo
       ? 'FBO · GPU-resident'
-      : (GPU.active ? 'WebGPU · ping-pong' : (renderer.capabilities.isWebGL2 ? 'WebGL2' : 'WebGL1')),
+      : (GPU.physicsOn ? 'WebGPU · ping-pong' : (renderer.capabilities.isWebGL2 ? 'WebGL2' : 'WebGL1')),
     backend: GPU.mode,
     backendReady: GPU.ready,
     backendError: GPU.error
