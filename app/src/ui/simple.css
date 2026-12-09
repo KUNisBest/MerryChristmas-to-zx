@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Ma Shan Zheng";
+  src: url("/fonts/mashanzheng-subset.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 body.simple-mode {
   background: #030714;
 }

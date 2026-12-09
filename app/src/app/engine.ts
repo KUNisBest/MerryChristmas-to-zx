@@ -549,18 +549,18 @@ function buildParticleSignature(name, wish) {
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '600 210px "STKaiti", "KaiTi", "FangSong", serif';
+  ctx.font = '400 210px "Ma Shan Zheng", "STKaiti", "KaiTi", serif';
   ctx.fillText(name, 380, 205);
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 5;
   ctx.strokeText(name, 380, 205);
-  ctx.font = '600 108px "STKaiti", "KaiTi", "Songti SC", serif';
+  ctx.font = '400 108px "Ma Shan Zheng", "STKaiti", "KaiTi", serif';
   ctx.fillText(wish, 420, 388);
   ctx.lineWidth = 3;
   ctx.strokeText(wish, 420, 388);
 
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  const stride = LOW ? 4 : 3;
+  const stride = LOW ? 3 : 2;
   const positions = [];
   const colors = [];
   const sizes = [];
@@ -583,7 +583,7 @@ function buildParticleSignature(name, wish) {
       else color.copy(c.band).lerp(c.foC, 0.42 + seed * 0.28);
       color.multiplyScalar(0.72 + seed * 0.34);
       colors.push(color.r, color.g, color.b);
-      sizes.push(edge ? rand(0.03, 0.075) : rand(primary ? 0.075 : 0.065, primary ? 0.17 : 0.145));
+      sizes.push(edge ? rand(0.035, 0.08) : rand(primary ? 0.095 : 0.075, primary ? 0.2 : 0.155));
       seeds.push(seed);
     }
   }
@@ -613,7 +613,7 @@ function buildParticleSignature(name, wish) {
         p.z += cos(uTime * 0.45 + aSeed * 19.0) * 0.035;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(aSize * uPixel / max(0.8, -mv.z), 0.65, 5.2);
+        gl_PointSize = clamp(aSize * uPixel / max(0.8, -mv.z), 0.75, 7.2);
         float shimmer = 0.72 + 0.28 * sin(uTime * (0.8 + aSeed * 1.8) + aSeed * 70.0);
         vColor = aColor * uBright;
         vAlpha = shimmer;
@@ -627,7 +627,7 @@ function buildParticleSignature(name, wish) {
         float d = length(q);
         if (d > 0.5) discard;
         float glow = pow(max(0.0, 1.0 - d * 2.0), 1.75);
-        gl_FragColor = vec4(vColor * (0.36 + glow * 0.9), glow * vAlpha * 0.92);
+        gl_FragColor = vec4(vColor * (0.32 + glow * 0.75), glow * vAlpha * 0.78);
       }
     `,
     transparent: true,
@@ -646,6 +646,7 @@ function buildParticleSignature(name, wish) {
   return { group, points, geometry, material };
 }
 
+await document.fonts.load('400 210px "Ma Shan Zheng"', '曾茜天天开心').catch(() => []);
 const signature = buildParticleSignature('曾茜', '天天开心');
 scene.add(signature.group);
 

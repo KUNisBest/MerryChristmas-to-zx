@@ -25,3 +25,4 @@ The local project will progressively:
 - Three.js: MIT
 - MediaPipe Tasks Vision: Apache-2.0
 - Vite: MIT
+- Ma Shan Zheng font: SIL Open Font License 1.1
