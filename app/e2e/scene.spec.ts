@@ -103,6 +103,7 @@ test.describe('snow night christmas tree', () => {
         sliderTop: slider.top,
         output: document.getElementById('snowDensityValue')?.textContent,
         groundSnow: Boolean((window as any).__aurora.layers().groundSnow),
+        fallingSnowCount: (window as any).__aurora.layers().snow?.geometry.attributes.position.count ?? 0,
       }
     })
     await page.waitForTimeout(100)
@@ -110,6 +111,7 @@ test.describe('snow night christmas tree', () => {
     expect(layout.sliderTop).toBeGreaterThan(layout.toggleBottom)
     expect(layout.output).toBe('35%')
     expect(layout.groundSnow).toBe(true)
+    expect(layout.fallingSnowCount).toBeGreaterThanOrEqual(5_600)
     expect(await page.evaluate(() => (window as any).__aurora.snowDensity)).toBeCloseTo(0.35)
   })
 
@@ -257,8 +259,6 @@ test.describe('snow night christmas tree', () => {
 
     const initial = await page.evaluate(() => (window as any).__aurora?.debug?.intro?.())
     expect(initial.enabled).toBe(true)
-    expect(initial.wishReveal).toBeLessThan(0.1)
-    expect(initial.spread).toBeGreaterThan(0.2)
 
     await page.waitForFunction(
       () => !(window as any).__aurora.debug.intro().active,

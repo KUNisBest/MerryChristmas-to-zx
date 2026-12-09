@@ -29,7 +29,7 @@ const INTRO = { enabled: INTRO_ENABLED, active: INTRO_ENABLED, gatherStarted: fa
 const Q = LOW ? 0.55 : 1;
 let TREE_N = Math.round(26000 * Q);
 const SKY_N = Math.round(4200 * Q);
-const SNOW_N = Math.round(2800 * Q);
+const SNOW_N = Math.round(5600 * Q);
 const FW_MAX = LOW ? 1500 : 2800;
 const H = 11, R = 4.6, STAR_R = 1.25;
 
@@ -1063,7 +1063,7 @@ function buildSnow() {
     pos[i * 3] = rand(-32, 32);
     pos[i * 3 + 1] = rand(-4, 28);
     pos[i * 3 + 2] = rand(-26, 26);
-    sz[i] = rand(0.1, 0.32);
+    sz[i] = rand(0.07, 0.24);
     sp[i] = rand(0.25, 1.1);
     sd[i] = Math.random();
   }
@@ -1090,7 +1090,7 @@ function buildSnow() {
         p.z += cos(uTime * 0.31 + aSeed * 17.0) * 0.9;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(aSize * uPixel / max(0.6, -mv.z), 0.7, 9.0);
+        gl_PointSize = clamp(aSize * uPixel / max(0.6, -mv.z), 0.6, 7.0);
         vA = (0.4 + 0.45 * sin(uTime * 1.2 + aSeed * 40.0)) * (0.45 + 0.55 * uSnow);
       }`,
     fragmentShader: `
