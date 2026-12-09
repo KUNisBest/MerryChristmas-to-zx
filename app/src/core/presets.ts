@@ -4,7 +4,7 @@ export const THEME_KEYS: ThemeKey[] = ['classic', 'ice', 'rose', 'aurora', 'cybe
 export const SHAPE_KEYS: ShapeKey[] = ['heart', 'star', 'flake', 'wreath', 'galaxy', 'text'];
 
 export const TUNE_LIMITS: Record<keyof TuneState, [number, number]> = {
-  count: [6000, 40000],
+  count: [6000, 60000],
   speed: [0.2, 2.5],
   bright: [0.4, 2],
   contrast: [0.6, 1.8],
@@ -15,7 +15,7 @@ export const TUNE_LIMITS: Record<keyof TuneState, [number, number]> = {
 };
 
 export const DEFAULT_TUNE: TuneState = {
-  count: 26000, speed: 1, bright: 1, contrast: 1, size: 1, glow: 0.55, photoSize: 1, photoOpacity: 0.92
+  count: 39000, speed: 1, bright: 1, contrast: 1, size: 1, glow: 0.55, photoSize: 1, photoOpacity: 0.92
 };
 
 function clamp(v: number, min: number, max: number): number {

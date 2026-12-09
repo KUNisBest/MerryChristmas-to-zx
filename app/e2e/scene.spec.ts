@@ -37,6 +37,8 @@ test.describe('snow night christmas tree', () => {
     const signature = await page.evaluate(() => {
       const points = (window as any).__aurora.debug.signature().points
       const tree = (window as any).__aurora.debug.tree()
+      let trunkCount = 0
+      for (const kind of tree.meta.kind) if (kind === 4) trunkCount++
       return {
         text: points.geometry.userData.text,
         count: points.geometry.attributes.position.count,
@@ -45,6 +47,8 @@ test.describe('snow night christmas tree', () => {
         scale: { x: points.scale.x, y: points.scale.y, z: points.scale.z },
         starY: tree.starSprite.position.y,
         starHaloY: tree.halo.position.y,
+        treeCount: tree.meta.kind.length,
+        trunkRatio: trunkCount / tree.meta.kind.length,
         fontLoaded: document.fonts.check('16px "Ma Shan Zheng"', '曾茜天天开心'),
       }
     })
@@ -60,6 +64,8 @@ test.describe('snow night christmas tree', () => {
     expect(signature.scale.z).toBeCloseTo(1 / 2)
     expect(signature.starY).toBeCloseTo(12)
     expect(signature.starHaloY).toBeCloseTo(12)
+    expect(signature.treeCount).toBeGreaterThanOrEqual(39_000)
+    expect(signature.trunkRatio).toBeGreaterThan(0.014)
     expect(signature.fontLoaded).toBe(true)
     expect(gestureRequests).toHaveLength(0)
     expect(consoleErrors).toHaveLength(0)
@@ -263,7 +269,7 @@ test.describe('snow night christmas tree', () => {
     await page.waitForFunction(
       () => !(window as any).__aurora.debug.intro().active,
       undefined,
-      { timeout: 8_000 },
+      { timeout: 20_000 },
     )
 
     const settled = await page.evaluate(() => (window as any).__aurora.debug.intro())

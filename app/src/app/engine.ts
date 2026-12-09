@@ -27,7 +27,8 @@ const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const INTRO_ENABLED = !REDUCED_MOTION && new URLSearchParams(location.search).get('intro') !== '0';
 const INTRO = { enabled: INTRO_ENABLED, active: INTRO_ENABLED, gatherStarted: false, startedAt: 0 };
 const Q = LOW ? 0.55 : 1;
-let TREE_N = Math.round(26000 * Q);
+const LEGACY_TREE_N = Math.round(26000 * Q);
+let TREE_N = Math.round(39000 * Q);
 const SKY_N = Math.round(4200 * Q);
 const SNOW_N = Math.round(5600 * Q);
 const FW_MAX = LOW ? 1500 : 2800;
@@ -305,15 +306,15 @@ function buildTree(count) {
     let x = 0, y = 0, z = 0;
     const roll = Math.random();
 
-    if (roll < 0.010) {
+    if (roll < 0.017) {
       // 树干
       kind = 4;
       const h = Math.random();
       const rad = 0.55 * (0.35 + h * 0.3);
       const th = rand(0, Math.PI * 2);
       x = Math.cos(th) * rad; y = -1.55 + h * 2.3; z = Math.sin(th) * rad;
-      size = rand(0.1, 0.2);
-    } else if (roll < 0.135) {
+      size = rand(0.13, 0.26);
+    } else if (roll < 0.142) {
       // 螺旋光带 —— 五道金线绕着分层树冠盘旋（贴表面，更醒目）
       kind = 1; t = Math.random();
       const h = rand(0.008, 0.995);
@@ -323,7 +324,7 @@ function buildTree(count) {
       x = Math.cos(th) * rad; y = yAt(h) + rand(-0.03, 0.03); z = Math.sin(th) * rad;
       size = rand(0.2, 0.4);
       t = 0.3 + h * 0.7;
-    } else if (roll < 0.215) {
+    } else if (roll < 0.222) {
       // 彩灯球
       kind = 2;
       const c = orn[Math.floor(Math.random() * orn.length)];
@@ -336,7 +337,7 @@ function buildTree(count) {
       z = c.z + Math.sin(ph) * Math.sin(th) * rr;
       size = rand(0.22, 0.42);
       t = Math.random();
-    } else if (roll < 0.239) {
+    } else if (roll < 0.246) {
       // 树顶五角星（轮廓为主，内部稀疏）
       kind = 3;
       const ang = Math.random() * Math.PI * 2;
@@ -351,7 +352,7 @@ function buildTree(count) {
       z = rand(-0.16, 0.16);
       size = rand(0.085, 0.16);
       t = Math.random();
-    } else if (roll < 0.261) {
+    } else if (roll < 0.268) {
       // 层沿光环：每层树冠下沿一圈亮边，让层次一眼可见
       kind = 5; t = Math.random();
       const k = 1 + Math.floor(Math.random() * TIERS);
@@ -718,8 +719,8 @@ function paintTree() {
       tmp.copy(c.band).lerp(new THREE.Color(0xffe6c0), 0.35);
       bright = 0.28 + 0.09 * t[i];
     } else {
-      tmp.copy(c.trunk);
-      bright = 0.12;
+      tmp.copy(c.trunk).lerp(c.band, 0.14);
+      bright = 0.3;
     }
     arr[p] = tmp.r * bright;
     arr[p + 1] = tmp.g * bright;
@@ -1608,6 +1609,7 @@ try {
   const saved = JSON.parse(localStorage.getItem('xmas-tune') || 'null');
   if (saved && typeof saved === 'object') {
     for (const k in TUNE_DEFAULT) if (typeof saved[k] === 'number') TUNE[k] = saved[k];
+    if (TUNE.count === LEGACY_TREE_N) TUNE.count = TREE_N;
   }
 } catch (e) {}
 function saveTune() {

@@ -13,7 +13,7 @@ describe('presets', () => {
 
   it('越界的调参被夹到合法区间，数量取整', () => {
     const p = normalizePreset({ tune: { count: 99999, speed: -3, glow: 9, photoOpacity: 0.01 } });
-    expect(p.tune.count).toBe(40000);
+    expect(p.tune.count).toBe(60000);
     expect(p.tune.speed).toBe(0.2);
     expect(p.tune.glow).toBe(1.6);
     expect(p.tune.photoOpacity).toBe(0.2);

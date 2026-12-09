@@ -7,7 +7,7 @@ type Dict = Record<string, string>;
 /** 静态 UI（index.html）+ 编辑器面板 + 引擎提示语 */
 const EN: Dict = {
   'Aurora Tree Studio V2 · 手势粒子圣诞树': 'Aurora Tree Studio V2 · Gesture-driven Particle Tree',
-  '用摄像头手势点亮一棵由 26000 颗星尘聚成的圣诞树':
+  '用摄像头手势点亮一棵由 39000 颗星尘聚成的圣诞树':
     'Light up a Christmas tree made of 26,000 stardust particles with camera gestures',
   // ---------- 顶栏 ----------
   '手势': 'Gestures',
