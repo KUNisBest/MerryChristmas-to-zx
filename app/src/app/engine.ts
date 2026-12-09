@@ -19,7 +19,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt));
 const rand = (a, b) => a + Math.random() * (b - a);
 const softstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const SPREAD_SMOOTHING = 6.5;
+const SPREAD_SMOOTHING = 3.3;
 
 const IS_TOUCH = matchMedia('(hover:none)').matches;
 const LOW = IS_TOUCH || innerWidth < 820;

@@ -88,7 +88,7 @@ test.describe('snow night christmas tree', () => {
     expect(after.pitch - before.pitch).toBeGreaterThan(0.005)
   })
 
-  test('open-palm and fist transitions settle within one second', async ({ page }) => {
+  test('open-palm and fist transitions settle in about one and a half seconds', async ({ page }) => {
     await page.goto('/?intro=0')
     await waitReady(page)
 
@@ -97,16 +97,16 @@ test.describe('snow night christmas tree', () => {
       state.spread = 0
       state.spreadT = 1
     })
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(1_500)
     const opened = await page.evaluate(() => (window as any).__aurora.debug.S.spread)
-    expect(opened).toBeGreaterThan(0.95)
+    expect(opened).toBeGreaterThan(0.98)
 
     await page.evaluate(() => {
       (window as any).__aurora.debug.S.spreadT = 0
     })
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(1_500)
     const closed = await page.evaluate(() => (window as any).__aurora.debug.S.spread)
-    expect(closed).toBeLessThan(0.05)
+    expect(closed).toBeLessThan(0.02)
   })
 
   test('idle rendering keeps GPU particle physics off', async ({ page }) => {
