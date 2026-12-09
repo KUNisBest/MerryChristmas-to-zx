@@ -1498,7 +1498,7 @@ function togglePhotoHidden(sp) {
    8. 全局交互状态
    ============================================================ */
 const S = {
-  spread: INTRO_ENABLED ? 1 : 0, spreadT: INTRO_ENABLED ? 1 : 0,
+  spread: INTRO_ENABLED ? 0.72 : 0, spreadT: INTRO_ENABLED ? 0.72 : 0,
   rot: 0, rotVel: 0,
   pitch: 0.04, pitchT: 0.04,
   dist: BASE_D, distT: BASE_D,
@@ -2964,6 +2964,8 @@ function frame() {
     if (!HANDS.hands.length || S.label === 'none') S.rotVel = damp(S.rotVel, 0, 3.0, dt);
   }
   S.pitch = damp(S.pitch, S.pitchT, 7.0, dt);
+  // 开场粒子云先不开 Bloom，避免首屏过度绘制和泛光合成同时抢 GPU。
+  bloomPass.enabled = perfTier > 0 && (!INTRO.enabled || introElapsed >= 1200);
 
   tree.group.rotation.y = 0;
   tree.uni.uSpread.value = S.spread;
@@ -3688,7 +3690,9 @@ $('loadBar').style.width = '45%';
   // 渲染后端：默认自动探测 WebGPU，?gpu=0 强制走 WebGL 着色器，?backend=fbo 走 FBO GPGPU
   if (params.get('backend') === 'fbo') setGpuBackend('fbo');
   else if (params.get('gpu') === '0') setGpuBackend('webgl');
-  else if (GPU.mode !== 'webgl' && GPU.mode !== 'fbo') setTimeout(() => { void initGpuCompute(); }, 900);
+  else if (GPU.mode !== 'webgl' && GPU.mode !== 'fbo') {
+    setTimeout(() => { void initGpuCompute(); }, INTRO_ENABLED ? 4800 : 900);
+  }
 
   // 套用上次保存的粒子参数（数量变了就重建一次）
   syncTuneUI();
