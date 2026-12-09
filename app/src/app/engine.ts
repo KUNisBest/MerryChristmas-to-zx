@@ -2783,11 +2783,12 @@ canvas.addEventListener('pointermove', e => {
 
   if (pointers.size === 1 && dragging) {
     dragMoved += Math.abs(dx) + Math.abs(dy);
-    S.rot += dx * 0.0072;
-    S.pitchT = clamp(S.pitchT - dy * 0.0034, -0.02, 0.38);
+    // 使用反向拖拽：内容跟随手指移动，而不是相机朝手指方向移动。
+    S.rot -= dx * 0.0072;
+    S.pitchT = clamp(S.pitchT + dy * 0.0034, -0.02, 0.38);
     const now = performance.now();
     const moveMs = Math.max(12, now - (lastPointerAt || now - 16));
-    S.rotVel = clamp((dx * 0.0072) / (moveMs / 1000), -2.4, 2.4);
+    S.rotVel = clamp((-dx * 0.0072) / (moveMs / 1000), -2.4, 2.4);
     lastPointerAt = now;
     lastX = e.clientX; lastY = e.clientY;
   } else if (pointers.size === 2) {

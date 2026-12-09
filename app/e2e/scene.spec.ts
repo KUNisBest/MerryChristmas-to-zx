@@ -54,15 +54,22 @@ test.describe('snow night christmas tree', () => {
     await waitReady(page)
     await page.waitForTimeout(700)
 
-    const before = await page.evaluate(() => (window as any).__aurora.debug.S.rot)
+    const before = await page.evaluate(() => {
+      const state = (window as any).__aurora.debug.S
+      return { rot: state.rot, pitch: state.pitch }
+    })
     await page.mouse.move(640, 400)
     await page.mouse.down()
     await page.mouse.move(860, 450, { steps: 12 })
     await page.mouse.up()
     await page.waitForTimeout(250)
-    const after = await page.evaluate(() => (window as any).__aurora.debug.S.rot)
+    const after = await page.evaluate(() => {
+      const state = (window as any).__aurora.debug.S
+      return { rot: state.rot, pitch: state.pitch }
+    })
 
-    expect(Math.abs(after - before)).toBeGreaterThan(0.5)
+    expect(after.rot - before.rot).toBeLessThan(-0.5)
+    expect(after.pitch - before.pitch).toBeGreaterThan(0.005)
   })
 
   test('camera gesture mode is opt-in and releases the camera', async ({ page }) => {
