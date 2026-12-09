@@ -88,7 +88,7 @@ test.describe('snow night christmas tree', () => {
     expect(after.pitch - before.pitch).toBeGreaterThan(0.005)
   })
 
-  test('open-palm and fist transitions settle in about one and a half seconds', async ({ page }) => {
+  test('open-palm settles in about 1.5 seconds and fist closes in about 2.2 seconds', async ({ page }) => {
     await page.goto('/?intro=0')
     await waitReady(page)
 
@@ -104,7 +104,7 @@ test.describe('snow night christmas tree', () => {
     await page.evaluate(() => {
       (window as any).__aurora.debug.S.spreadT = 0
     })
-    await page.waitForTimeout(1_500)
+    await page.waitForTimeout(2_200)
     const closed = await page.evaluate(() => (window as any).__aurora.debug.S.spread)
     expect(closed).toBeLessThan(0.02)
   })

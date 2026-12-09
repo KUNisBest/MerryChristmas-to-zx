@@ -19,7 +19,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt));
 const rand = (a, b) => a + Math.random() * (b - a);
 const softstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const SPREAD_SMOOTHING = 3.3;
+const SPREAD_OPEN_SMOOTHING = 3.3;
+const SPREAD_CLOSE_SMOOTHING = 2.1;
 
 const IS_TOUCH = matchMedia('(hover:none)').matches;
 const LOW = IS_TOUCH || innerWidth < 820;
@@ -2959,7 +2960,8 @@ function frame() {
   if (HANDS.running) tickHands(performance.now());
 
   // 状态阻尼
-  S.spread = damp(S.spread, S.spreadT, SPREAD_SMOOTHING, dt);
+  const spreadSmoothing = S.spreadT > S.spread ? SPREAD_OPEN_SMOOTHING : SPREAD_CLOSE_SMOOTHING;
+  S.spread = damp(S.spread, S.spreadT, spreadSmoothing, dt);
   S.gallery = damp(S.gallery, S.galleryT, 3.2, dt);
   S.dist = damp(S.dist, S.distT, 3.4, dt);
   S.dawn = damp(S.dawn, INK.on ? 0.4 : 1, 1.5, dt);
