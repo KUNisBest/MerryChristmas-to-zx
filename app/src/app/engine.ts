@@ -565,6 +565,7 @@ function buildParticleSignature(name, wish) {
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const stride = LOW ? 3 : 2;
   const positions = [];
+  const origins = [];
   const colors = [];
   const sizes = [];
   const seeds = [];
@@ -577,10 +578,16 @@ function buildParticleSignature(name, wish) {
       const seed = Math.random();
       const edge = Math.random() < 0.08;
       const primary = y < canvas.height * 0.62;
-      positions.push(
-        (x - canvas.width / 2) * (8.1 / canvas.width) + rand(-0.04, 0.04),
-        (canvas.height / 2 - y) * (8.1 / canvas.width) + rand(-0.032, 0.032),
-        rand(-0.45, 0.45) + (edge ? rand(-0.55, 0.55) : 0)
+      const finalX = (x - canvas.width / 2) * (8.1 / canvas.width) + rand(-0.04, 0.04);
+      const finalY = (canvas.height / 2 - y) * (8.1 / canvas.width) + rand(-0.032, 0.032);
+      const finalZ = rand(-0.45, 0.45) + (edge ? rand(-0.55, 0.55) : 0);
+      const direction = Math.floor(Math.random() * 4) * Math.PI / 2 + rand(-0.34, 0.34);
+      const reach = rand(5.2, 9.2);
+      positions.push(finalX, finalY, finalZ);
+      origins.push(
+        finalX + Math.cos(direction) * reach,
+        finalY + Math.sin(direction) * reach,
+        rand(-4.5, 4.5)
       );
       if (primary) color.copy(c.band).lerp(c.star, seed * 0.34);
       else color.copy(c.band).lerp(c.foC, 0.42 + seed * 0.28);
@@ -594,6 +601,7 @@ function buildParticleSignature(name, wish) {
   const geometry = new THREE.BufferGeometry();
   geometry.userData.text = `${name}\n${wish}`;
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('aOrigin', new THREE.Float32BufferAttribute(origins, 3));
   geometry.setAttribute('aColor', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
   geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
@@ -602,11 +610,11 @@ function buildParticleSignature(name, wish) {
     uniforms: Object.assign({
       uSignatureScale: { value: 2 / 3 },
       uNameReveal: { value: INTRO_ENABLED ? 0 : 1 },
-      uWishReveal: { value: INTRO_ENABLED ? 0 : 1 },
-      uAssembly: { value: INTRO_ENABLED ? 0 : 1 }
+      uWishReveal: { value: INTRO_ENABLED ? 0 : 1 }
     }, U),
     vertexShader: `
       attribute vec3 aColor;
+      attribute vec3 aOrigin;
       attribute float aSize;
       attribute float aSeed;
       uniform float uTime;
@@ -615,25 +623,24 @@ function buildParticleSignature(name, wish) {
       uniform float uSignatureScale;
       uniform float uNameReveal;
       uniform float uWishReveal;
-      uniform float uAssembly;
       varying vec3 vColor;
       varying float vAlpha;
       void main() {
-        vec3 p = position;
+        float lineAssembly = mix(uWishReveal, uNameReveal, smoothstep(-0.08, 0.08, position.y));
+        vec3 p = mix(aOrigin, position, lineAssembly);
+        float arc = sin(lineAssembly * 3.1415926);
+        p.x += sin(aSeed * 71.0 + uTime * 0.8) * arc * 0.28;
+        p.y += cos(aSeed * 53.0 + uTime * 0.7) * arc * 0.24;
+        p.z += sin(aSeed * 37.0 + uTime * 0.6) * arc * 0.32;
         p.x += sin(uTime * 0.52 + aSeed * 31.0) * 0.025;
         p.y += sin(uTime * 0.7 + aSeed * 47.0) * 0.04;
         p.z += cos(uTime * 0.45 + aSeed * 19.0) * 0.035;
-        float assemble = 1.0 - uAssembly;
-        p.x += sin(aSeed * 71.0 + uTime * 0.8) * assemble * 0.44;
-        p.y += cos(aSeed * 53.0 + uTime * 0.7) * assemble * 0.36;
-        p.z += sin(aSeed * 37.0 + uTime * 0.6) * assemble * 0.44;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
         gl_PointSize = clamp(aSize * uSignatureScale * uPixel / max(0.8, -mv.z), 0.65, 5.2);
         float shimmer = 0.72 + 0.28 * sin(uTime * (0.8 + aSeed * 1.8) + aSeed * 70.0);
-        float lineReveal = mix(uWishReveal, uNameReveal, smoothstep(-0.08, 0.08, position.y));
         vColor = aColor * uBright;
-        vAlpha = shimmer * lineReveal;
+        vAlpha = shimmer * smoothstep(0.0, 0.2, lineAssembly);
       }
     `,
     fragmentShader: `
@@ -2932,15 +2939,14 @@ function frame() {
   if (INTRO.enabled && INTRO.startedAt === 0) INTRO.startedAt = nowMs;
   const introElapsed = INTRO.enabled ? nowMs - INTRO.startedAt : Infinity;
   const introStar = INTRO_ENABLED ? softstep(1450, 2150, introElapsed) : 1;
-  const introMove = INTRO_ENABLED ? softstep(2050, 3300, introElapsed) : 1;
-  const introName = INTRO_ENABLED ? softstep(2150, 2950, introElapsed) : 1;
-  const introWish = INTRO_ENABLED ? softstep(2950, 3950, introElapsed) : 1;
+  const introName = INTRO_ENABLED ? softstep(2200, 3200, introElapsed) : 1;
+  const introWish = INTRO_ENABLED ? softstep(3200, 4300, introElapsed) : 1;
 
   if (INTRO.enabled && !INTRO.gatherStarted && introElapsed >= 500) {
     INTRO.gatherStarted = true;
     S.spreadT = 0;
   }
-  if (INTRO.active && introElapsed >= 4400) INTRO.active = false;
+  if (INTRO.active && introElapsed >= 4600) INTRO.active = false;
 
   // 粒子飘动速度独立于真实时间，供滑杆调节
   U.uTime.value += dt * TUNE.speed;
@@ -2979,13 +2985,8 @@ function frame() {
   tree.starSprite.scale.set(2.9 * pulse, 2.9 * pulse, 1);
   tree.starSprite.material.opacity = (0.32 + 0.08 * Math.sin(t * 1.4)) * S.dawn * starFade * introStar;
   tree.core.material.opacity = 0.14 * (1 - S.spread * 0.7) * S.dawn;
-  signature.points.position.set(
-    lerp(0.5, 3.1, introMove),
-    lerp(4.2, 2.85 + Math.sin(t * 0.72) * 0.035, introMove),
-    lerp(2.4, 6.2, introMove)
-  );
-  signature.points.rotation.y = Math.sin(t * 0.28) * 0.025 + (1 - introMove) * 0.65;
-  signature.material.uniforms.uAssembly.value = introMove;
+  signature.points.position.set(3.1, 2.85 + Math.sin(t * 0.72) * 0.035, 6.2);
+  signature.points.rotation.y = Math.sin(t * 0.28) * 0.025;
   signature.material.uniforms.uNameReveal.value = introName;
   signature.material.uniforms.uWishReveal.value = introWish;
 
