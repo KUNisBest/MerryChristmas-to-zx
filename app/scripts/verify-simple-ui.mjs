@@ -64,6 +64,18 @@ await page.screenshot({
   fullPage: true,
 })
 
+await page.evaluate(() => {
+  const state = window.__aurora?.debug.S
+  if (!state) return
+  state.rot = Math.PI
+  state.rotVel = 0
+})
+await page.waitForTimeout(300)
+await page.screenshot({
+  path: fileURLToPath(new URL('./simple-ui-back.png', outputDir)),
+  fullPage: true,
+})
+
 const result = {
   title: await page.locator('.snow-title h1').innerText(),
   initial,
