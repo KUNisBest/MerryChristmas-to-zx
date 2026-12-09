@@ -640,7 +640,7 @@ function buildParticleSignature(name, wish) {
   const points = new THREE.Points(geometry, material);
   points.name = 'particleSignature';
   points.frustumCulled = false;
-  points.position.set(3.1, 1.85, 6.2);
+  points.position.set(3.1, 2.85, 6.2);
   points.scale.set(2 / 3, 2 / 3, 1 / 2);
   points.renderOrder = 4;
   group.add(points);
@@ -2948,7 +2948,7 @@ function frame() {
   tree.starSprite.scale.set(2.9 * pulse, 2.9 * pulse, 1);
   tree.starSprite.material.opacity = (0.32 + 0.08 * Math.sin(t * 1.4)) * S.dawn * starFade;
   tree.core.material.opacity = 0.14 * (1 - S.spread * 0.7) * S.dawn;
-  signature.points.position.y = 1.85 + Math.sin(t * 0.72) * 0.035;
+  signature.points.position.y = 2.85 + Math.sin(t * 0.72) * 0.035;
   signature.points.rotation.y = Math.sin(t * 0.28) * 0.025;
 
   // 相机围绕树干中心环绕；水平可转整圈，垂直只允许有限俯仰。
